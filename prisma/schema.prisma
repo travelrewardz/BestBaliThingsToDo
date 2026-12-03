@@ -4,7 +4,10 @@
 // (see docs/DATABASE.md for the PostgreSQL switch procedure).
 //
 // Notes:
-//  - Money is stored as integer cents (no float rounding errors).
+//  - Money is stored as integer minor units (cents) in 64-bit DOUBLE PRECISION
+//    columns, so whole cents stay exact up to 2^53 while large IDR amounts
+//    (e.g. a 24,750,000 IDR package) fit — a 32-bit INTEGER holds at most
+//    ~21,474,836 currency units, too little for Bali multi-day tours.
 //  - Status fields are strings validated in code (src/lib/enums.ts)
 //    because SQLite does not support Prisma enums.
 // ============================================================
@@ -139,7 +142,7 @@ model Supplier {
   ratingAvg         Float     @default(0)
   ratingCount       Int       @default(0)
   totalBookings     Int       @default(0)
-  totalRevenueCents Int       @default(0)
+  totalRevenueCents Float     @default(0)
   approvedAt        DateTime?
   rejectedReason    String?
   createdAt         DateTime  @default(now())
@@ -269,14 +272,14 @@ model Product {
   cancellationPolicy String?
   familyFriendly     Boolean @default(true)
 
-  // Pricing (integer cents, base currency)
+  // Pricing (integer cents, 64-bit so large IDR prices fit)
   currency            String @default("USD")
-  priceAdultCents     Int    @default(0)
-  priceChildCents     Int    @default(0)
-  priceInfantCents    Int    @default(0)
-  privateGroupCents   Int?
-  singleTravelerCents Int?
-  supplierCostCents   Int? // supplier's cost basis (internal)
+  priceAdultCents     Float  @default(0)
+  priceChildCents     Float  @default(0)
+  priceInfantCents    Float  @default(0)
+  privateGroupCents   Float?
+  singleTravelerCents Float?
+  supplierCostCents   Float? // supplier's cost basis (internal)
   commissionRateBps   Int? // product-level commission override
   weekendRateBps      Int    @default(0) // surcharge in basis points
 
@@ -329,19 +332,19 @@ model Product {
 }
 
 model ProductOption {
-  id               String        @id @default(cuid())
+  id               String                  @id @default(cuid())
   productId        String
-  product          Product       @relation(fields: [productId], references: [id], onDelete: Cascade)
+  product          Product                 @relation(fields: [productId], references: [id], onDelete: Cascade)
   name             String // e.g. "Morning departure"
   startTime        String? // e.g. "09:00"
   description      String?
-  priceAdultCents  Int? // override; falls back to product price
-  priceChildCents  Int?
-  priceInfantCents Int?
-  capacityOffset   Int           @default(0) // added to default capacity
+  priceAdultCents  Float? // override; falls back to product price
+  priceChildCents  Float?
+  priceInfantCents Float?
+  capacityOffset   Int                     @default(0) // added to default capacity
   agentNetBps      Int? // agent/member net discount in basis points (e.g. 1000 = 10% off); null = no agent discount
-  sortOrder        Int           @default(0)
-  active           Boolean       @default(true)
+  sortOrder        Int                     @default(0)
+  active           Boolean                 @default(true)
   bookingItems     BookingItem[]
   tiers            OptionTier[]
   questions        OptionBookingQuestion[]
@@ -353,15 +356,15 @@ model ProductOption {
 // e.g. "Departure (pick up) Detail". Answers are collected at booking time
 // and snapshotted onto the booking so they appear on the voucher.
 model OptionBookingQuestion {
-  id       String        @id @default(cuid())
-  optionId String
-  option   ProductOption @relation(fields: [optionId], references: [id], onDelete: Cascade)
-  label    String // e.g. "Departure (pick up) Time"
-  type     String        @default("TEXT") // READ_ONLY (notice) | TEXT (customer types) | SELECT (pick one of choices)
-  remark   String? // help text; for READ_ONLY this is the notice value shown to the customer
-  choices  String        @default("[]") // JSON string[] — the options for SELECT questions
-  required Boolean       @default(false)
-  sortOrder Int          @default(0)
+  id        String        @id @default(cuid())
+  optionId  String
+  option    ProductOption @relation(fields: [optionId], references: [id], onDelete: Cascade)
+  label     String // e.g. "Departure (pick up) Time"
+  type      String        @default("TEXT") // READ_ONLY (notice) | TEXT (customer types) | SELECT (pick one of choices)
+  remark    String? // help text; for READ_ONLY this is the notice value shown to the customer
+  choices   String        @default("[]") // JSON string[] — the options for SELECT questions
+  required  Boolean       @default(false)
+  sortOrder Int           @default(0)
 
   answers OptionBookingAnswer[]
 
@@ -371,15 +374,15 @@ model OptionBookingQuestion {
 // One customer answer to an OptionBookingQuestion, snapshotted at booking
 // time (label/type copied so later edits to the question don't rewrite history).
 model OptionBookingAnswer {
-  id         String                  @id @default(cuid())
+  id         String                 @id @default(cuid())
   bookingId  String
-  booking    Booking                 @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  booking    Booking                @relation(fields: [bookingId], references: [id], onDelete: Cascade)
   questionId String?
-  question   OptionBookingQuestion?  @relation(fields: [questionId], references: [id], onDelete: SetNull)
+  question   OptionBookingQuestion? @relation(fields: [questionId], references: [id], onDelete: SetNull)
   label      String
-  type       String                  @default("TEXT")
-  value      String                  @default("")
-  sortOrder  Int                     @default(0)
+  type       String                 @default("TEXT")
+  value      String                 @default("")
+  sortOrder  Int                    @default(0)
 
   @@index([bookingId, sortOrder])
 }
@@ -393,7 +396,7 @@ model OptionTier {
   label      String // e.g. "1-2 travellers"
   minPax     Int           @default(1)
   maxPax     Int?
-  priceCents Int           @default(0) // price per person in the product currency
+  priceCents Float         @default(0) // price per person in the product currency
   sortOrder  Int           @default(0)
 
   @@index([optionId, sortOrder])
@@ -503,16 +506,16 @@ model Booking {
   infants        Int @default(0)
   totalTravelers Int @default(1)
 
-  subtotalCents Int     @default(0)
-  discountCents Int     @default(0)
-  totalCents    Int     @default(0)
+  subtotalCents Float   @default(0)
+  discountCents Float   @default(0)
+  totalCents    Float   @default(0)
   currency      String  @default("USD")
   couponCode    String?
   promotionId   String?
 
-  commissionRateBps     Int @default(1500)
-  commissionCents       Int @default(0)
-  supplierEarningsCents Int @default(0)
+  commissionRateBps     Int   @default(1500)
+  commissionCents       Float @default(0)
+  supplierEarningsCents Float @default(0)
 
   cancelReason      String?
   cancelledAt       DateTime?
@@ -552,10 +555,10 @@ model BookingItem {
   children        Int            @default(0)
   infants         Int            @default(0)
   seats           Int            @default(1)
-  unitAdultCents  Int            @default(0)
-  unitChildCents  Int            @default(0)
-  unitInfantCents Int            @default(0)
-  lineTotalCents  Int            @default(0)
+  unitAdultCents  Float          @default(0)
+  unitChildCents  Float          @default(0)
+  unitInfantCents Float          @default(0)
+  lineTotalCents  Float          @default(0)
 
   @@index([bookingId])
   @@index([productId, date])
@@ -567,7 +570,7 @@ model Payment {
   booking     Booking   @relation(fields: [bookingId], references: [id], onDelete: Cascade)
   provider    String    @default("MANUAL") // STRIPE | PAYPAL | MIDTRANS | XENDIT | BANK_TRANSFER | MANUAL | CASH
   status      String    @default("PENDING") // PENDING | SUCCEEDED | FAILED | REFUNDED | REFUNDING
-  amountCents Int       @default(0)
+  amountCents Float     @default(0)
   currency    String    @default("USD")
   externalId  String? // provider reference / payment intent id
   meta        String? // JSON payload from provider
@@ -585,7 +588,7 @@ model Refund {
   id          String    @id @default(cuid())
   bookingId   String    @unique
   booking     Booking   @relation(fields: [bookingId], references: [id], onDelete: Cascade)
-  amountCents Int
+  amountCents Float
   reason      String?
   status      String    @default("REQUESTED") // REQUESTED | APPROVED | REJECTED | PROCESSED
   requestedBy String? // user id
@@ -603,10 +606,10 @@ model Commission {
   booking       Booking  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
   supplierId    String
   supplier      Supplier @relation(fields: [supplierId], references: [id])
-  grossCents    Int
+  grossCents    Float
   rateBps       Int
-  platformCents Int
-  supplierCents Int
+  platformCents Float
+  supplierCents Float
   currency      String   @default("USD")
   payoutId      String?
   payout        Payout?  @relation(fields: [payoutId], references: [id])
@@ -620,7 +623,7 @@ model Payout {
   id          String    @id @default(cuid())
   supplierId  String
   supplier    Supplier  @relation(fields: [supplierId], references: [id], onDelete: Cascade)
-  amountCents Int
+  amountCents Float
   currency    String    @default("USD")
   status      String    @default("PENDING") // PENDING | APPROVED | PAID | REJECTED
   reference   String? // bank transfer reference
@@ -646,9 +649,9 @@ model PayoutItem {
   payout        Payout @relation(fields: [payoutId], references: [id], onDelete: Cascade)
   bookingRef    String
   productName   String
-  grossCents    Int
+  grossCents    Float
   rateBps       Int
-  supplierCents Int
+  supplierCents Float
 
   @@index([payoutId])
 }
@@ -661,8 +664,8 @@ model Coupon {
   value            Int       @default(0) // percent => 0-100, fixed => cents
   startDate        DateTime?
   endDate          DateTime?
-  minBookingCents  Int?
-  maxDiscountCents Int?
+  minBookingCents  Float?
+  maxDiscountCents Float?
   usageLimit       Int? // total usage cap
   usedCount        Int       @default(0)
   perUserLimit     Int       @default(1)
@@ -978,7 +981,7 @@ model AnalyticsEvent {
   userId     String?
   user       User?    @relation(fields: [userId], references: [id])
   sessionId  String?
-  valueCents Int?
+  valueCents Float?
   meta       String? // JSON
   createdAt  DateTime @default(now())
 

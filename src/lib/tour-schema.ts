@@ -5,7 +5,14 @@ import { z } from "zod";
  * Kept free of Prisma imports so it can be shared with client components.
  */
 
-const money = z.number().int().min(0).max(1_000_000_000);
+/**
+ * Money bounds in cents. Money is stored in 64-bit columns, so the cap only
+ * guards against typos and absurd amounts: 1e12 cents is 10,000,000,000 in any
+ * currency, well above the largest real tour price (a Bali multi-day package in
+ * IDR easily runs to tens of millions of rupiah).
+ */
+export const MAX_MONEY_CENTS = 1_000_000_000_000;
+const money = z.number().int().min(0).max(MAX_MONEY_CENTS);
 const optionalText = (max: number) =>
   z
     .string()
