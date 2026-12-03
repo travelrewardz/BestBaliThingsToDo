@@ -31,15 +31,19 @@ export type SearchResult = {
 };
 
 /**
- * Trip-length classification (single source of truth for /day-trips and
- * /multi-day-trips): stored on Product.tripLength and editable in the supplier
+ * Trip-length classification (single source of truth for /bali-activities and
+ * /bali-package-tours): stored on Product.tripLength and editable in the supplier
  * tour form. DAY_TRIP_MAX_HOURS is the suggested boundary (>=24h spans a
  * night) used by the duration filter buckets below and the DB backfill.
  */
 export const DAY_TRIP_MAX_HOURS = 24;
 
 export function tripLengthWhere(length: "day" | "multiday"): Prisma.ProductWhereInput {
-  return { tripLength: length === "day" ? "DAY" : "MULTIDAY" };
+  // Transfers are listed on /bali-transfer-services, not in the tour collections.
+  return {
+    tripLength: length === "day" ? "DAY" : "MULTIDAY",
+    serviceKind: { not: "TRANSFER" },
+  };
 }
 
 /**

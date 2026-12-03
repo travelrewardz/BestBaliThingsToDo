@@ -28,8 +28,8 @@ const COPY: Record<
 };
 
 export const TRIP_LENGTH_ROUTES: Record<TripLength, string> = {
-  day: "/day-trips",
-  multiday: "/multi-day-trips",
+  day: "/bali-activities",
+  multiday: "/bali-package-tours",
 };
 
 export async function TripLengthListing({ length }: { length: TripLength }) {

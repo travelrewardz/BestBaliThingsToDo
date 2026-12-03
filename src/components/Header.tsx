@@ -12,10 +12,12 @@ async function navItems() {
   });
   if (menus.length) return menus.map((m) => ({ title: m.title, url: m.url }));
   return [
-    { title: "Tours", url: "/search" },
-    { title: "Activities", url: "/activity/atv" },
-    { title: "Destinations", url: "/destination/ubud" },
-    { title: "Blog", url: "/blog" },
+    { title: "Tours", url: "/tours" },
+    { title: "Activities", url: "/bali-activities" },
+    { title: "Package", url: "/bali-package-tours" },
+    { title: "Transfer", url: "/bali-transfer-services" },
+    { title: "Destination", url: "/bali-tour-destination" },
+    { title: "Deals", url: "/bali-deals-coupon" },
   ];
 }
 

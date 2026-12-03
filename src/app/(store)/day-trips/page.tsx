@@ -1,16 +1,6 @@
-import type { Metadata } from "next";
-import { TripLengthListing } from "@/components/TripLengthListing";
-import { buildMetadata } from "@/lib/seo";
+import { permanentRedirect } from "next/navigation";
 
-export const dynamic = "force-dynamic";
-
-export const metadata: Metadata = buildMetadata({
-  title: "1 Day Trips",
-  description:
-    "Same-day Bali tours and activities that start and finish in one day — half-day escapes, full-day adventures and back-by-evening experiences.",
-  path: "/day-trips",
-});
-
+/** Moved: the 1 Day Trips listing now lives at /bali-activities. */
 export default function DayTripsPage() {
-  return <TripLengthListing length="day" />;
+  permanentRedirect("/bali-activities");
 }

@@ -214,19 +214,22 @@ model Category {
 }
 
 model Destination {
-  id          String    @id @default(cuid())
-  name        String
-  slug        String    @unique
-  region      String? // e.g. "Ubud", "South Bali"
-  description String?
-  intro       String? // unique SEO copy for /destination/<slug> landing page
-  heroImage   String?
-  image       String?
-  lat         Float?
-  lng         Float?
-  sortOrder   Int       @default(0)
-  active      Boolean   @default(true)
-  products    Product[]
+  id            String    @id @default(cuid())
+  name          String
+  slug          String    @unique
+  region        String? // e.g. "Ubud", "South Bali"
+  description   String?
+  intro         String? // unique SEO copy for /destination/<slug> landing page
+  heroImage     String?
+  image         String?
+  lat           Float?
+  lng           Float?
+  sortOrder     Int       @default(0)
+  active        Boolean   @default(true)
+  products      Product[]
+  // Transfer services that start / end at this destination.
+  transfersFrom Product[] @relation("TransferFrom")
+  transfersTo   Product[] @relation("TransferTo")
 
   @@index([active])
 }
@@ -252,6 +255,17 @@ model Product {
   destinationLinks String       @default("[]")
   // JSON string[] of Category ids — multiple categories
   categoryLinks    String       @default("[]")
+
+  // Service kind — TOUR (default) or TRANSFER. Transfers are sold as
+  // destination-to-destination rides (taxi, shuttle, private car) and are
+  // listed on /bali-transfer-services instead of the tour collections.
+  serviceKind    String       @default("TOUR")
+  transferFromId String?
+  transferFrom   Destination? @relation("TransferFrom", fields: [transferFromId], references: [id])
+  transferToId   String?
+  transferTo     Destination? @relation("TransferTo", fields: [transferToId], references: [id])
+  transferType   String? // TAXI | PRIVATE_CAR | SHUTTLE | MINIBUS | BOAT
+  vehicle        String? // e.g. "Toyota Avanza — up to 4 passengers"
 
   // Logistics
   location           String?
@@ -325,6 +339,7 @@ model Product {
   favorites  Favorite[]
 
   @@index([supplierId, status])
+  @@index([serviceKind])
   @@index([categoryId])
   @@index([destinationId])
   @@index([status, publishedAt])

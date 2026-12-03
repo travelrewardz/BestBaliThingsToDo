@@ -1279,11 +1279,12 @@ async function main() {
 
   await prisma.menu.createMany({
     data: [
-      { location: "HEADER", title: "Tours", url: "/search", sortOrder: 1 },
-      { location: "HEADER", title: "ATV & Adventure", url: "/activity/adventure", sortOrder: 2 },
-      { location: "HEADER", title: "Destinations", url: "/destination/ubud", sortOrder: 3 },
-      { location: "HEADER", title: "Blog", url: "/blog", sortOrder: 4 },
-      { location: "HEADER", title: "Contact", url: "/contact", sortOrder: 5 },
+      { location: "HEADER", title: "Tours", url: "/tours", sortOrder: 1 },
+      { location: "HEADER", title: "Activities", url: "/bali-activities", sortOrder: 2 },
+      { location: "HEADER", title: "Package", url: "/bali-package-tours", sortOrder: 3 },
+      { location: "HEADER", title: "Transfer", url: "/bali-transfer-services", sortOrder: 4 },
+      { location: "HEADER", title: "Destination", url: "/bali-tour-destination", sortOrder: 5 },
+      { location: "HEADER", title: "Deals", url: "/bali-deals-coupon", sortOrder: 6 },
       { location: "FOOTER", title: "All tours", url: "/search", sortOrder: 1 },
       { location: "FOOTER", title: "ATV in Bali", url: "/bali-atv", sortOrder: 2 },
       { location: "FOOTER", title: "Rafting", url: "/bali-rafting", sortOrder: 3 },

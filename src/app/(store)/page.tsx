@@ -207,7 +207,7 @@ export default async function HomePage() {
         <h2 className="text-2xl font-bold md:text-3xl">Browse by trip length</h2>
         <div className="mt-6 grid gap-4 sm:grid-cols-2">
           <Link
-            href="/day-trips"
+            href="/bali-activities"
             className="flex items-center gap-4 rounded-2xl border border-slate-200 bg-white p-5 transition-all hover:-translate-y-0.5 hover:border-brand-300 hover:shadow-md"
           >
             <span className="text-3xl">🕗</span>
@@ -221,7 +221,7 @@ export default async function HomePage() {
             </span>
           </Link>
           <Link
-            href="/multi-day-trips"
+            href="/bali-package-tours"
             className="flex items-center gap-4 rounded-2xl border border-slate-200 bg-white p-5 transition-all hover:-translate-y-0.5 hover:border-brand-300 hover:shadow-md"
           >
             <span className="text-3xl">🧳</span>
@@ -241,7 +241,7 @@ export default async function HomePage() {
       <TourSection
         title="1 Day Trips"
         blurb="Half-day escapes and full-day adventures — back at your hotel by evening."
-        href="/day-trips"
+        href="/bali-activities"
         tours={dayTours}
         priority
       />
@@ -289,7 +289,7 @@ export default async function HomePage() {
       <TourSection
         title="Multi-day Trips"
         blurb="24 hours or longer — island hops, sunrise treks and overnight journeys across Bali."
-        href="/multi-day-trips"
+        href="/bali-package-tours"
         tours={multidayTours}
       />
 
