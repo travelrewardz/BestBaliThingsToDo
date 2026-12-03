@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { buildMetadata } from "@/lib/seo";
+import { parseDestinationLinks } from "@/lib/tours";
 import { SmartImage } from "@/components/ui";
 
 export const dynamic = "force-dynamic";
@@ -27,6 +28,23 @@ export default async function BaliTourDestinationPage() {
       image: true,
     },
   });
+
+  // Tour quantity per destination. Counts match /destination/<slug>: published
+  // tours linked to the destination as primary or via destinationLinks.
+  // Transfers are excluded — they are not tours.
+  const tourLinks = await prisma.product.findMany({
+    where: { status: "PUBLISHED", serviceKind: "TOUR" },
+    select: { destinationId: true, destinationLinks: true },
+  });
+  const tourCounts = new Map<string, number>();
+  for (const tour of tourLinks) {
+    const ids = new Set<string>();
+    if (tour.destinationId) ids.add(tour.destinationId);
+    for (const link of parseDestinationLinks(tour.destinationLinks)) {
+      ids.add(link.id);
+    }
+    for (const id of ids) tourCounts.set(id, (tourCounts.get(id) ?? 0) + 1);
+  }
 
   return (
     <>
@@ -79,6 +97,10 @@ export default async function BaliTourDestinationPage() {
                       {d.region}
                     </span>
                   )}
+                  <span className="mt-2 inline-flex items-center gap-1 rounded-full bg-brand-50 px-2.5 py-1 text-xs font-bold text-brand-700">
+                    🧭 {tourCounts.get(d.id) ?? 0}{" "}
+                    {(tourCounts.get(d.id) ?? 0) === 1 ? "tour" : "tours"}
+                  </span>
                   {d.description && (
                     <span className="mt-2 line-clamp-2 block text-sm text-slate-500">
                       {d.description}
