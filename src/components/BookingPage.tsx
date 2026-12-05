@@ -443,7 +443,7 @@ export function BookingPage(props: Props) {
             >
               {submitting
                 ? "Booking…"
-                : `Continue to payment${quote ? ` · ${display(quote.totalCents)}` : ""}`}
+                : `Continue to payment${quote ? ` · ${display(quote.paymentMethod === "VENUE" ? quote.depositCents ?? 0 : quote.totalCents)}` : ""}`}
             </Button>
             <p className="mt-2.5 text-center text-xs text-slate-400">
               {customer
@@ -1052,7 +1052,7 @@ function SummaryCard({
         )}
         {quote && (quote.bookingFeeCents ?? 0) > 0 && (
           <div className="flex justify-between gap-3 text-slate-600">
-            <dt>Booking fee · pay at venue (5%)</dt>
+            <dt>Booking fee (5%)</dt>
             <dd>{display(quote.bookingFeeCents ?? 0)}</dd>
           </div>
         )}

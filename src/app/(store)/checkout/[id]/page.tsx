@@ -149,7 +149,7 @@ export default async function CheckoutPage({ params }: { params: Promise<{ id: s
             )}
             {booking.bookingFeeCents > 0 && (
               <div className="flex justify-between text-slate-600">
-                <dt>Booking fee · pay at venue (5%)</dt>
+                <dt>Booking fee (5%)</dt>
                 <dd>{formatMoney(booking.bookingFeeCents, booking.currency)}</dd>
               </div>
             )}
