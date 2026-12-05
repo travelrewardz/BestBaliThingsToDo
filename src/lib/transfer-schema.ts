@@ -66,6 +66,7 @@ export const transferSchema = z
     ).max(5).default([]),
         meetingPoint: optionalText(200),
     pickupInfo: optionalText(500),
+    departInfo: optionalText(200),
     instantConfirm: z.boolean().default(true),
     freeCancellation: z.boolean().default(true),
     media: z

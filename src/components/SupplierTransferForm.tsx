@@ -90,10 +90,7 @@ export function SupplierTransferForm({
       setError("Choose both a pick-up and a drop-off destination.");
       return;
     }
-    if (form.fromDestinationId === form.toDestinationId) {
-      setError("Pick-up and drop-off must be different destinations.");
-      return;
-    }
+    
 
     setBusy(submit ? "submit" : "draft");
     const tiers = form.tiers.map((t) => ({
