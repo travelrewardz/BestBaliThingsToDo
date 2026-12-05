@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Alert, Button, Field, Input, Select, SmartImage, Textarea } from "@/components/ui";
+import { Alert, Button, Field, Input, Select, SmartImage } from "@/components/ui";
 import { formatMoney } from "@/lib/money";
 import {
   CHILD_AGE_HINT,
@@ -185,8 +185,6 @@ export function BookingPage(props: Props) {
   );
   const [children, setChildren] = useState(String(Math.min(20, Math.max(0, initialChildren ?? 0))));
   const [infants, setInfants] = useState(String(Math.min(20, Math.max(0, initialInfants ?? 0))));
-  const [pickup, setPickup] = useState("");
-  const [notes, setNotes] = useState("");
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [coupon, setCoupon] = useState("");
   const [agree, setAgree] = useState(false);
@@ -363,8 +361,6 @@ export function BookingPage(props: Props) {
           customerName: form.name.trim(),
           customerEmail: email,
           customerPhone: form.phone.trim() || null,
-          pickupLocation: pickup.trim() || null,
-          specialRequests: notes.trim() || null,
           answers: optionQuestions
             .map((q) => ({
               questionId: q.id,
@@ -652,18 +648,6 @@ export function BookingPage(props: Props) {
               </StepCard>
 
               <StepCard n={4} title="Extra details">
-                {importantInfoHtml && (
-                  <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3">
-                    <p className="text-xs font-bold uppercase tracking-wide text-emerald-800">
-                      Good to know
-                    </p>
-                    <div
-                      className="prose-bali mt-1 text-sm text-slate-700"
-                      dangerouslySetInnerHTML={{ __html: importantInfoHtml }}
-                    />
-                  </div>
-                )}
-
                 {meetingPoint && (
                   <div className="mt-3 rounded-xl border border-sky-200 bg-sky-50 px-4 py-3">
                     <p className="text-xs font-bold uppercase tracking-wide text-sky-800">
@@ -684,33 +668,6 @@ export function BookingPage(props: Props) {
                 )}
 
                 <div className="mt-4 space-y-3">
-                  <Field
-                    label="Hotel pickup"
-                    htmlFor="book-pickup"
-                    hint="Hotel name or address, if pickup is offered for this tour."
-                  >
-                    <Input
-                      id="book-pickup"
-                      value={pickup}
-                      onChange={(e) => setPickup(e.target.value)}
-                      maxLength={120}
-                      placeholder="e.g. Alaya Resort Ubud"
-                    />
-                  </Field>
-                  <Field
-                    label="Other details"
-                    htmlFor="book-notes"
-                    hint="Contact info, ability notes (e.g. non-swimmer) or anything the supplier should know."
-                  >
-                    <Textarea
-                      id="book-notes"
-                      value={notes}
-                      onChange={(e) => setNotes(e.target.value)}
-                      maxLength={1000}
-                      className="min-h-20"
-                    />
-                  </Field>
-
                   {optionQuestions.length > 0 && (
                     <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
                       <h3 className="text-xs font-bold uppercase tracking-wide text-slate-500">
@@ -769,6 +726,18 @@ export function BookingPage(props: Props) {
                     </div>
                   )}
                 </div>
+
+                {importantInfoHtml && (
+                  <div className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3">
+                    <p className="text-xs font-bold uppercase tracking-wide text-emerald-800">
+                      Good to know
+                    </p>
+                    <div
+                      className="prose-bali mt-1 text-sm text-slate-700"
+                      dangerouslySetInnerHTML={{ __html: importantInfoHtml }}
+                    />
+                  </div>
+                )}
               </StepCard>
 
               {blockedReason && <Alert tone="warning">{blockedReason}</Alert>}
@@ -858,14 +827,6 @@ export function BookingPage(props: Props) {
                       maxLength={30}
                     />
                   </Field>
-                  {pickup && (
-                    <div>
-                      <p className="mb-1.5 text-sm font-semibold text-slate-700">Hotel pickup</p>
-                      <p className="rounded-xl bg-slate-50 px-3.5 py-2.5 text-sm text-slate-700">
-                        {pickup}
-                      </p>
-                    </div>
-                  )}
                 </div>
               </section>
 
