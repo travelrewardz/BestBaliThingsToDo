@@ -174,7 +174,7 @@ export function renderTemplate(
             row("Status", vars.status) +
             row("Cancellation policy", vars.cancellationPolicy)
         ) +
-        button("View booking", `${appUrl}/account/bookings`) +
+        button("View booking", `${appUrl}${v("bookingPath") || "/account/bookings"}`) +
         button("Download voucher", `${appUrl}/voucher/${esc(v("reference"))}`) +
         paragraph(
           `Questions? <a href="${appUrl}/support" style="color:${BRAND.primary}">Contact support</a> or message the supplier on WhatsApp.`
@@ -194,7 +194,7 @@ export function renderTemplate(
             row("Payment method", vars.provider) +
             row("Status", "Paid")
         ) +
-        button("View booking", `${appUrl}/account/bookings`);
+        button("View booking", `${appUrl}${v("bookingPath") || "/account/bookings"}`);
       break;
 
     case "supplierBookingNotification":

@@ -6,19 +6,34 @@ import { getSessionUser } from "@/lib/auth";
 import { formatMoney } from "@/lib/money";
 import { Badge, ButtonLink } from "@/components/ui";
 import { bookingStatusTone, statusLabel } from "@/lib/supplier";
+import { guestCheckoutPath, hasGuestAccess } from "@/lib/guest-access";
 
 export const metadata: Metadata = { title: "Booking confirmation", robots: { index: false } };
 export const dynamic = "force-dynamic";
 
 /** Confirmation page for a booking reference (e.g. after a redirect payment). */
-export default async function BookingConfirmationPage({ params }: { params: Promise<{ ref: string }> }) {
-  const { ref } = await params;
+export default async function BookingConfirmationPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ ref: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const [{ ref }, query] = await Promise.all([params, searchParams]);
+  const rawAccess = Array.isArray(query.access) ? query.access[0] : query.access;
+  const access = rawAccess?.trim() || null;
   const user = await getSessionUser();
-  if (!user) redirect(`/login?next=/booking/${encodeURIComponent(ref)}`);
 
   const booking = await prisma.booking.findUnique({ where: { reference: ref } });
   if (!booking) notFound();
-  if (user.role === "CUSTOMER" && booking.customerId !== user.id) notFound();
+
+  // Guests confirm with the signed token from their booking link; members see
+  // their own bookings only.
+  if (user) {
+    if (user.role === "CUSTOMER" && booking.customerId !== user.id) notFound();
+  } else if (!(!booking.customerUserId && hasGuestAccess(booking.id, access))) {
+    redirect(`/login?next=${encodeURIComponent(`/booking/${ref}`)}`);
+  }
 
   const travelDate = booking.tourDate.toLocaleDateString("en-GB", {
     weekday: "long",
@@ -70,7 +85,10 @@ export default async function BookingConfirmationPage({ params }: { params: Prom
         </dl>
 
         <div className="mt-6 flex flex-wrap justify-center gap-2">
-          <ButtonLink href={`/checkout/${booking.id}`} variant="dark">
+          <ButtonLink
+            href={user ? `/checkout/${booking.id}` : guestCheckoutPath(booking.id)}
+            variant="dark"
+          >
             {awaitingPayment ? "Complete payment" : "View booking"}
           </ButtonLink>
           <ButtonLink href={`/trip/${booking.productSlug}`} variant="outline">

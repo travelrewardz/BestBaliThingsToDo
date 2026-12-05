@@ -2,6 +2,7 @@ import { handle, jsonOk, ApiError, parseJson, requireApiUser, rateLimit, getIp }
 import { canAny, resolveUserFromToken, tokenFromRequest } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { createBooking, BookingError } from "@/lib/bookings";
+import { guestCheckoutPath } from "@/lib/guest-access";
 import { AvailabilityError } from "@/lib/availability";
 import { z } from "zod";
 
@@ -71,7 +72,8 @@ export async function POST(req: Request) {
           status: booking.status,
           totalCents: booking.totalCents,
           currency: booking.currency,
-          redirect: `/checkout/${booking.id}`,
+          // Guests get a signed checkout link — they have no session to unlock it.
+          redirect: user ? `/checkout/${booking.id}` : guestCheckoutPath(booking.id),
         },
         { status: 201 }
       );

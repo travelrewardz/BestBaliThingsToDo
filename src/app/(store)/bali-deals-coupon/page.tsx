@@ -3,6 +3,8 @@ import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { buildMetadata } from "@/lib/seo";
 import { formatMoney } from "@/lib/money";
+import { getSessionUser } from "@/lib/auth";
+import { ButtonLink } from "@/components/ui";
 
 export const dynamic = "force-dynamic";
 
@@ -19,6 +21,9 @@ function discountLabel(c: { type: string; value: number }) {
 
 export default async function BaliDealsCouponPage() {
   const now = new Date();
+  // Deals and coupon codes are a member benefit; guests book at list price.
+  const user = await getSessionUser();
+  const canUseDeals = user?.role === "CUSTOMER";
   const [coupons, promotions] = await Promise.all([
     prisma.coupon.findMany({
       where: {
@@ -59,7 +64,20 @@ export default async function BaliDealsCouponPage() {
 
       <section className="mx-auto max-w-7xl px-4 py-12">
         <h2 className="text-xl font-bold text-slate-900">Coupon codes</h2>
-        {coupons.length > 0 ? (
+        {!canUseDeals ? (
+          <div className="mt-5 rounded-2xl border border-brand-200 bg-brand-50 p-6 sm:p-8">
+            <p className="font-display text-lg font-bold text-slate-900">
+              Coupon codes are for members
+            </p>
+            <p className="mt-1 max-w-2xl text-sm text-slate-600">
+              Sign in or create a free account to reveal the live coupon codes and use them at
+              checkout. Anyone can still book any tour as a guest at the regular price.
+            </p>
+            <ButtonLink href="/login?next=/bali-deals-coupon" variant="dark" className="mt-4">
+              Sign in to use deals
+            </ButtonLink>
+          </div>
+        ) : coupons.length > 0 ? (
           <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {coupons.map((c) => (
               <article
@@ -101,7 +119,7 @@ export default async function BaliDealsCouponPage() {
           </p>
         )}
 
-        {promotions.length > 0 && (
+        {canUseDeals && promotions.length > 0 && (
           <>
             <h2 className="mt-12 text-xl font-bold text-slate-900">
               Automatic promotions

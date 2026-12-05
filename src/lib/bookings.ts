@@ -27,6 +27,7 @@ import { notify, notifyRole, notifySupplier, pushRealtime } from "@/lib/notifica
 import { hashPassword, randomToken } from "@/lib/auth";
 import { parseStringList } from "@/lib/tours";
 import { isPerPersonType } from "@/lib/transfer-schema";
+import { guestCheckoutPath } from "@/lib/guest-access";
 import { logger, logError } from "@/lib/logger";
 import type { SessionUser } from "@/lib/auth";
 
@@ -583,6 +584,8 @@ async function sideEffectsAfterCreate(
         supplierName: product.supplier.companyName,
         total,
         status: "Awaiting payment",
+        // Guests have no account page, so point them at their tokenised checkout.
+        bookingPath: input.userId ? "/account/bookings" : guestCheckoutPath(booking.id),
         cancellationPolicy:
           product.cancellationPolicy ||
           (product.freeCancellation
@@ -722,6 +725,9 @@ export async function markBookingPaid(
         tourDate: dateStr,
         total,
         provider: opts.provider.replace("_", " "),
+        bookingPath: booking.customerUserId
+          ? "/account/bookings"
+          : guestCheckoutPath(booking.id),
       },
     }),
     sendEmail({
@@ -739,6 +745,9 @@ export async function markBookingPaid(
         supplierName: existing.supplier.companyName,
         total,
         status: booking.status === "CONFIRMED" ? "Confirmed" : "Awaiting supplier confirmation",
+        bookingPath: booking.customerUserId
+          ? "/account/bookings"
+          : guestCheckoutPath(booking.id),
         cancellationPolicy: product?.cancellationPolicy || "See tour terms",
       },
     }),

@@ -22,10 +22,13 @@ export function PaymentPanel({
   bookingId,
   reference,
   awaitingPayment,
+  access = null,
 }: {
   bookingId: string;
   reference: string;
   awaitingPayment: boolean;
+  /** Signed guest capability for signed-out checkout. */
+  access?: string | null;
 }) {
   const router = useRouter();
   const [providers, setProviders] = useState<string[]>([]);
@@ -47,7 +50,7 @@ export function PaymentPanel({
       const res = await fetch("/api/payments", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ bookingId, provider }),
+        body: JSON.stringify({ bookingId, provider, access }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {

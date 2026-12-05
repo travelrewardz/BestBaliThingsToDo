@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import { prisma } from "@/lib/prisma";
 import { env } from "@/lib/env";
 import { BookingError, markBookingPaid } from "@/lib/bookings";
+import { guestAccessToken } from "@/lib/guest-access";
 import { logError } from "@/lib/logger";
 import { formatMoney } from "@/lib/money";
 
@@ -138,7 +139,15 @@ export async function startPayment(
         amountCents: payableCents,
         meta: { test: true },
       });
-      return { provider, redirectUrl: `/booking/${booking.reference}` };
+      return {
+        provider,
+        // Guests have no session, so keep the signed access token on the URL.
+        redirectUrl: booking.customerUserId
+          ? `/booking/${booking.reference}`
+          : `/booking/${booking.reference}?access=${encodeURIComponent(
+              guestAccessToken(booking.id)
+            )}`,
+      };
     }
 
     default:

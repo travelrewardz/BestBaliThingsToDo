@@ -2,8 +2,7 @@
 
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { Alert, Button, Field, Input, Select, SmartImage } from "@/components/ui";
+import { Alert, Button, ButtonLink, Field, Input, Select, SmartImage } from "@/components/ui";
 import { formatMoney } from "@/lib/money";
 import {
   CHILD_AGE_HINT,
@@ -149,7 +148,6 @@ function StepCard({
  * details and a hand-off to checkout for the payment.
  */
 export function BookingPage(props: Props) {
-  const router = useRouter();
   const {
     productId,
     slug,
@@ -204,7 +202,11 @@ export function BookingPage(props: Props) {
     phone: "",
   });
   const [submitting, setSubmitting] = useState(false);
-  const [booked, setBooked] = useState<{ reference: string; email: string } | null>(null);
+  const [booked, setBooked] = useState<{
+    reference: string;
+    email: string;
+    redirect: string;
+  } | null>(null);
 
   const adultsN = Math.max(1, Number(adults) || 1);
   const childrenN = Math.max(0, Number(children) || 0);
@@ -383,13 +385,13 @@ export function BookingPage(props: Props) {
         setError(data?.error?.message ?? "We could not create the booking. Please try again.");
         return;
       }
-      if (customer) {
-        router.push(data.redirect || `/checkout/${data.id}`);
-      } else {
-        setBooked({ reference: data.reference, email });
-        setStep("done");
-        window.scrollTo({ top: 0, behavior: "smooth" });
-      }
+      setBooked({
+        reference: data.reference,
+        email,
+        redirect: data.redirect || `/checkout/${data.id}`,
+      });
+      setStep("done");
+      window.scrollTo({ top: 0, behavior: "smooth" });
     } catch {
       setError("Network error — your booking was not created.");
     } finally {
@@ -475,8 +477,7 @@ export function BookingPage(props: Props) {
           </p>
           <p className="mt-2 text-sm text-slate-600">
             Confirmation sent to <span className="font-semibold">{booked.email}</span>.{" "}
-            {display(quote?.totalCents ?? 0)} is due after confirmation — a secure payment link
-            follows right away.
+            {display(quote?.totalCents ?? 0)} is due now — pay securely below, no account needed.
           </p>
           {quote?.paymentMethod === "VENUE" && (
             <p className="mt-1 text-sm text-slate-600">
@@ -503,10 +504,13 @@ export function BookingPage(props: Props) {
             </div>
           </dl>
           <p className="mt-4 text-xs text-slate-500">
-            Save your reference. Sign in or create an account with this email to view, change or pay
-            for your booking.
+            Keep this reference. The payment link below is yours — you don&apos;t need an account
+            to pay or view this booking.
           </p>
-          <div className="mt-5 flex flex-wrap justify-center gap-2">
+          <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
+            <ButtonLink href={booked.redirect} variant="dark">
+              Continue to payment
+            </ButtonLink>
             <Link href={`/trip/${slug}`} className="text-sm font-semibold text-brand-700 hover:underline">
               Back to the tour →
             </Link>
@@ -802,6 +806,11 @@ export function BookingPage(props: Props) {
             <div className="space-y-5">
               <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
                 <h2 className="font-display text-lg font-bold text-slate-900">Guest details</h2>
+                <p className="mt-0.5 text-sm text-slate-500">
+                  {customer
+                    ? "Confirm the lead traveller's details."
+                    : "No account needed — book as a guest, then pay securely on the next step."}
+                </p>
                 <div className="mt-3 grid gap-3 sm:grid-cols-2">
                   <Field label="Full name" htmlFor="book-name" required>
                     <Input
@@ -858,9 +867,20 @@ export function BookingPage(props: Props) {
                   </Button>
                 </div>
                 <p className="mt-1.5 text-xs text-slate-500">
-                  {customer
-                    ? "The discount is applied to your total automatically."
-                    : "Members only — sign in to use a coupon code."}
+                  {customer ? (
+                    "The discount is applied to your total automatically."
+                  ) : (
+                    <>
+                      Coupons and deals are for signed-in customers —{" "}
+                      <Link
+                        href={`/login?next=${encodeURIComponent(`/book/${slug}`)}`}
+                        className="font-semibold text-brand-700 hover:underline"
+                      >
+                        sign in
+                      </Link>{" "}
+                      to use a code. You can still book as a guest at the regular price.
+                    </>
+                  )}
                 </p>
               </section>
 

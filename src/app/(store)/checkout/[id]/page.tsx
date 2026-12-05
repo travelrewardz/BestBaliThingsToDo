@@ -7,6 +7,7 @@ import { formatMoney } from "@/lib/money";
 import { Badge, SmartImage } from "@/components/ui";
 import { PaymentPanel } from "@/components/PaymentPanel";
 import { bookingStatusTone, statusLabel } from "@/lib/supplier";
+import { hasGuestAccess } from "@/lib/guest-access";
 
 export const metadata: Metadata = { title: "Checkout", robots: { index: false } };
 export const dynamic = "force-dynamic";
@@ -24,17 +25,32 @@ const STATUS_HELP: Record<string, string> = {
   NO_SHOW: "This booking was marked as a no-show.",
 };
 
-export default async function CheckoutPage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params;
+export default async function CheckoutPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const [{ id }, query] = await Promise.all([params, searchParams]);
+  const rawAccess = Array.isArray(query.access) ? query.access[0] : query.access;
+  const access = rawAccess?.trim() || null;
   const user = await getSessionUser();
-  if (!user) redirect(`/login?next=/checkout/${encodeURIComponent(id)}`);
 
   const booking = await prisma.booking.findUnique({
     where: { id },
     include: { items: true, answers: { orderBy: { sortOrder: "asc" } } },
   });
   if (!booking) notFound();
-  if (user.role === "CUSTOMER" && booking.customerId !== user.id) notFound();
+
+  // Signed-in customers only see their own bookings. Guests have no session,
+  // so the signed token issued when they booked unlocks their checkout and
+  // lets them pay without creating an account.
+  if (user) {
+    if (user.role === "CUSTOMER" && booking.customerId !== user.id) notFound();
+  } else if (!(!booking.customerUserId && hasGuestAccess(booking.id, access))) {
+    redirect(`/login?next=${encodeURIComponent(`/checkout/${id}`)}`);
+  }
 
   const awaitingPayment = ["AWAITING_PAYMENT", "PENDING"].includes(booking.status);
   const travelDate = booking.tourDate.toLocaleDateString("en-GB", {
@@ -131,6 +147,7 @@ export default async function CheckoutPage({ params }: { params: Promise<{ id: s
             bookingId={booking.id}
             reference={booking.reference}
             awaitingPayment={awaitingPayment}
+            access={user ? null : access}
           />
         </div>
 
