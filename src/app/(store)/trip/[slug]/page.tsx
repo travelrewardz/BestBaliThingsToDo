@@ -11,6 +11,8 @@ import { FavoriteButton } from "@/components/FavoriteButton";
 import { BookingWidget } from "@/components/BookingWidget";
 import { BookingFlowProvider } from "@/components/BookingFlow";
 import { AvailableOptions } from "@/components/AvailableOptions";
+import { TransferRoutes, type TransferRouteDisplay } from "@/components/TransferRoutes";
+import { parseTransferRoutes } from "@/lib/transfers";
 import { formatMoney } from "@/lib/money";
 import { effectiveFromPriceCents } from "@/lib/tours";
 import { mdInline, mdToHtml, mdToText, parseStringArray } from "@/lib/md";
@@ -163,6 +165,33 @@ export default async function TourPage({ params }: { params: Promise<{ slug: str
   const faqs = JSON.parse(tour.faq || "[]") as { q: string; a: string }[];
   const validFaqs = faqs.filter((f) => f.q && f.a);
 
+  const isTransfer = tour.serviceKind === "TRANSFER";
+  let transferRoutesDisplay: TransferRouteDisplay[] = [];
+  if (isTransfer) {
+    const routes = parseTransferRoutes(tour as unknown as Record<string, unknown>);
+    const ids = [...new Set(routes.flatMap((r) => [r.fromDestinationId, r.toDestinationId]))];
+    const dests = ids.length
+      ? await prisma.destination.findMany({ where: { id: { in: ids } }, select: { id: true, name: true } })
+      : [];
+    const nameMap = new Map(dests.map((d) => [d.id, d.name]));
+    transferRoutesDisplay = routes.map((r) => ({
+      fromName: nameMap.get(r.fromDestinationId) ?? r.fromDestinationId,
+      toName: nameMap.get(r.toDestinationId) ?? r.toDestinationId,
+      departTimes: r.departTimes,
+      transferType: r.transferType,
+      durationMinutes: r.durationMinutes,
+      currency: r.currency,
+      priceAdultCents: r.priceAdultCents,
+      priceChildCents: r.priceChildCents,
+      tiers: r.tiers.map((t) => ({
+        vehicleType: t.vehicleType,
+        passengersWithLuggage: t.passengersWithLuggage,
+        passengersNoLuggage: t.passengersNoLuggage,
+        priceCents: t.priceCents,
+      })),
+    }));
+  }
+
   const jsonLdBlocks = [
     productJsonLd({
       name: tour.name,
@@ -276,6 +305,8 @@ export default async function TourPage({ params }: { params: Promise<{ slug: str
               dangerouslySetInnerHTML={{ __html: mdToHtml(tour.description) }}
             />
           </Section>
+
+          {isTransfer && <TransferRoutes routes={transferRoutesDisplay} />}
 
           {highlights.length > 0 && (
             <Section title="Highlights">
@@ -471,6 +502,7 @@ export default async function TourPage({ params }: { params: Promise<{ slug: str
             minParticipants={tour.minParticipants}
             maxParticipants={tour.maxParticipants}
             tourType={tour.tourType}
+            checkOnly={isTransfer}
             options={tour.options.map((o) => ({
               id: o.id,
               name: o.name,

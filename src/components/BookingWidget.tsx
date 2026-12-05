@@ -103,6 +103,7 @@ export function BookingWidget({
   maxParticipants,
   tourType,
   options,
+  checkOnly = false,
 }: {
   productId: string;
   slug: string;
@@ -114,6 +115,8 @@ export function BookingWidget({
   maxParticipants: number;
   tourType: string;
   options: OptionRef[];
+  /** When true (e.g. transfers) the widget only reveals details on click and never opens the booking popup. */
+  checkOnly?: boolean;
 }) {
   const {
     optionId,
@@ -225,7 +228,7 @@ export function BookingWidget({
   // and party (it's what reveals the packages), while "Book now" additionally
   // requires a selected package.
   const hasOptions = options.length > 0;
-  const needsCheck = hasOptions && !checked;
+  const needsCheck = (hasOptions || checkOnly) && !checked;
   const baseValid =
     Boolean(date) &&
     !error &&
@@ -235,7 +238,7 @@ export function BookingWidget({
     !underMinimum &&
     !soldOut;
   const canCheck = baseValid;
-  const canBook = baseValid && (!hasOptions || Boolean(optionId));
+  const canBook = baseValid && !checkOnly && (!hasOptions || Boolean(optionId));
 
   // "Book now" opens the booking page in a small centered window so the customer keeps
   // this tour page open behind it. The chosen date, party and package ride
@@ -285,25 +288,9 @@ export function BookingWidget({
   return (
     <>
     <aside className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-sm">
-      <div className="flex items-baseline justify-between gap-2">
-        <div className="min-w-0">
-          <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-brand-700">
-            From
-          </p>
-          <p className="font-display text-2xl font-extrabold text-brand-800">
-            {display(fromCents)}
-            {priceAdultCents > fromCents && (
-              <span className="ml-2 text-sm font-semibold text-slate-400 line-through">
-                {display(priceAdultCents)}
-              </span>
-            )}
-          </p>
-          <p className="mt-0.5 text-xs text-slate-500">
-            per adult · {guestLabel(total)}
-          </p>
-        </div>
-        {loading && <span className="shrink-0 text-xs text-slate-400">Updating…</span>}
-      </div>
+      {loading && (
+        <div className="mb-3 text-right text-xs text-slate-400">Updating…</div>
+      )}
 
       <div className="mt-4 space-y-4 border-t border-slate-100 pt-4">
         <div>
@@ -444,7 +431,16 @@ export function BookingWidget({
         </div>
       )}
 
-      {needsCheck ? (
+      {checkOnly ? (
+        <Button
+          className="mt-4 w-full uppercase tracking-wide"
+          size="lg"
+          onClick={checkAvailability}
+          disabled={!canCheck}
+        >
+          Check availability
+        </Button>
+      ) : needsCheck ? (
         <Button
           className="mt-4 w-full uppercase tracking-wide"
           size="lg"
@@ -473,7 +469,7 @@ export function BookingWidget({
         </p>
       )}
       <p className="mt-2.5 text-center text-xs text-slate-400">
-        {needsCheck
+        {checkOnly || needsCheck
           ? "Payment after confirmation"
           : "Book now opens a small booking window without leaving this page"}
       </p>
@@ -489,7 +485,16 @@ export function BookingWidget({
     </aside>
     {/* Mobile sticky bottom action bar */}
     <div className="fixed bottom-0 left-0 right-0 z-50 border-t border-slate-200 bg-white p-3 shadow-lg lg:hidden">
-      {needsCheck ? (
+      {checkOnly ? (
+        <Button
+          className="w-full uppercase tracking-wide"
+          size="lg"
+          onClick={checkAvailability}
+          disabled={!canCheck}
+        >
+          Check availability
+        </Button>
+      ) : needsCheck ? (
         <Button
           className="w-full uppercase tracking-wide"
           size="lg"
