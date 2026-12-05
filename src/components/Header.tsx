@@ -16,6 +16,7 @@ async function navItems() {
     { title: "Tours", url: "/tours" },
     { title: "Activities", url: "/bali-activities" },
     { title: "Package", url: "/bali-package-tours" },
+    { title: "Boat & Transfer", url: "/bali-transfer-services" },
     { title: "Destination", url: "/bali-tour-destination" },
     { title: "Deals", url: "/bali-deals-coupon" },
   ];

@@ -25,7 +25,7 @@ export async function TourListing({
   emptyMessage = "No published tours in this collection yet — check back soon.",
 }: TourListingProps) {
   const tours = await prisma.product.findMany({
-    where: { status: "PUBLISHED", ...where },
+    where: { status: "PUBLISHED", serviceKind: { not: "TRANSFER" }, ...where },
     orderBy: [{ bookingCount: "desc" }, { ratingAvg: "desc" }],
     include: {
       destination: { select: { name: true, slug: true } },
