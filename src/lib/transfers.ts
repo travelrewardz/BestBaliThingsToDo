@@ -42,7 +42,6 @@ export function transferProductData(input: TransferInput, places: TransferPlaces
     defaultCapacity: input.tiers.length > 0 ? (input.tiers[0].passengersWithLuggage ?? 1) : 1,
     meetingPoint: input.meetingPoint ?? null,
     pickupInfo: input.pickupInfo ?? null,
-    departInfo: input.departInfo ?? null,
     currency: input.currency,
     priceAdultCents: input.priceAdultCents,
     priceChildCents: input.priceChildCents,
