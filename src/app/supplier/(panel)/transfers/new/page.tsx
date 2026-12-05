@@ -15,6 +15,7 @@ const emptyTransfer = (currency: string): TransferFormValues => ({
     {
       fromDestinationId: "",
       toDestinationId: "",
+      departPoint: "",
       departTimes: "",
       transferType: "PRIVATE_CAR",
       durationMinutes: "60",

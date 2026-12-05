@@ -30,6 +30,7 @@ export default async function EditSupplierTransferPage({ params }: { params: Pro
     routes: routes.map((r) => ({
       fromDestinationId: r.fromDestinationId,
       toDestinationId: r.toDestinationId,
+      departPoint: r.departPoint ?? "",
       departTimes: Array.isArray(r.departTimes) ? r.departTimes.join(", ") : "",
       transferType: r.transferType,
       durationMinutes: String(r.durationMinutes),
@@ -55,6 +56,7 @@ export default async function EditSupplierTransferPage({ params }: { params: Pro
       {
         fromDestinationId: transfer.transferFromId ?? "",
         toDestinationId: transfer.transferToId ?? "",
+        departPoint: "",
         departTimes: transfer.departInfo ?? "",
         transferType: (transfer.transferType ?? "PRIVATE_CAR") as TransferType,
         durationMinutes: String(Math.round((transfer.durationHours ?? 1) * 60)),

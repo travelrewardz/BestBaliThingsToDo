@@ -131,6 +131,7 @@ export function parseTransferRoutes(product: Record<string, unknown> | null): Tr
             id: typeof t.id === "string" ? t.id : undefined,
             fromDestinationId: String(t.fromDestinationId ?? ""),
             toDestinationId: String(t.toDestinationId ?? ""),
+            departPoint: typeof t.departPoint === "string" ? t.departPoint : undefined,
             departTimes: Array.isArray(t.departTimes)
               ? (t.departTimes as unknown[]).map((x) => String(x))
               : [],
@@ -164,6 +165,7 @@ export function parseTransferRoutes(product: Record<string, unknown> | null): Tr
       {
         fromDestinationId: String(fromId),
         toDestinationId: String(toId),
+        departPoint: undefined,
         departTimes: product.departInfo
           ? String(product.departInfo)
               .split(",")

@@ -17,6 +17,7 @@ export type TransferTierRow = {
 export type TransferRouteRow = {
   fromDestinationId: string;
   toDestinationId: string;
+  departPoint: string;
   departTimes: string;
   transferType: TransferType;
   durationMinutes: string;
@@ -58,6 +59,7 @@ const emptyTier = (): TransferTierRow => ({
 const emptyRoute = (currency: string): TransferRouteRow => ({
   fromDestinationId: "",
   toDestinationId: "",
+  departPoint: "",
   departTimes: "",
   transferType: "PRIVATE_CAR",
   durationMinutes: "60",
@@ -210,6 +212,7 @@ export function SupplierTransferForm({ mode, transferId, status, adminNote, init
       routes: form.routes.map((r) => ({
         fromDestinationId: r.fromDestinationId,
         toDestinationId: r.toDestinationId,
+        departPoint: r.departPoint.trim() || undefined,
         departTimes: r.departTimes
           .split(/[\n,]+/)
           .map((s) => s.trim())
@@ -467,7 +470,14 @@ export function SupplierTransferForm({ mode, transferId, status, adminNote, init
                     ))}
                   </Select>
                 </Field>
-                <Field label="Depart" hint="Multiple: comma or new line separated.">
+                <Field label="Depart Point">
+                  <Input
+                    value={draftRoute.departPoint}
+                    onChange={(e) => setDraft({ departPoint: e.target.value })}
+                    placeholder="e.g. Ngurah Rai Airport arrival hall"
+                  />
+                </Field>
+                <Field label="Depart Time" hint="Multiple: comma or new line separated.">
                   <Textarea
                     value={draftRoute.departTimes}
                     onChange={(e) => setDraft({ departTimes: e.target.value })}
@@ -475,15 +485,15 @@ export function SupplierTransferForm({ mode, transferId, status, adminNote, init
                     placeholder="08:00, 10:00, 12:00"
                   />
                 </Field>
+                <Field label="Journey time (minutes)" required>
+                  <Input type="number" min={5} max={1440} value={draftRoute.durationMinutes} onChange={(e) => setDraft({ durationMinutes: e.target.value })} />
+                </Field>
                 <Field label="Service type" required>
                   <Select value={draftRoute.transferType} onChange={(e) => setDraft({ transferType: e.target.value as TransferType })}>
                     {TRANSFER_TYPES.map((t) => (
                       <option key={t.value} value={t.value}>{t.label}</option>
                     ))}
                   </Select>
-                </Field>
-                <Field label="Journey time (minutes)" required>
-                  <Input type="number" min={5} max={1440} value={draftRoute.durationMinutes} onChange={(e) => setDraft({ durationMinutes: e.target.value })} />
                 </Field>
               </div>
               <div className="rounded-xl bg-slate-50 p-4">

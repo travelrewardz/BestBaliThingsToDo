@@ -41,6 +41,8 @@ export const transferRouteSchema = z.object({
   id: z.string().optional(),
   fromDestinationId: z.string().trim().min(1).max(40),
   toDestinationId: z.string().trim().min(1).max(40),
+  // Where the transfer departs from (free text, e.g. a terminal or lobby).
+  departPoint: optionalText(200),
   // Multiple departure times (comma/newline split happens in the form).
   departTimes: z.array(z.string().trim().min(1).max(40)).max(20).default([]),
   transferType: z.enum(["TAXI", "PRIVATE_CAR", "SHUTTLE", "BOAT"]),
