@@ -55,6 +55,20 @@ export function assertMemberPromotions(
   }
 }
 
+/**
+ * Pay at venue: a 5% booking fee is added to the total and 10% of that
+ * final total is paid online now as a deposit; the rest is paid at the venue.
+ * Full payment adds nothing.
+ */
+export const VENUE_BOOKING_FEE_BPS = 500;
+export const VENUE_DEPOSIT_BPS = 1000;
+
+export type PaymentMethod = "FULL" | "VENUE";
+
+export function normalisePaymentMethod(value: unknown): PaymentMethod {
+  return value === "VENUE" ? "VENUE" : "FULL";
+}
+
 export type QuoteInput = {
   productId: string;
   optionId?: string | null;
@@ -62,6 +76,7 @@ export type QuoteInput = {
   adults: number;
   children?: number;
   infants?: number;
+  paymentMethod?: PaymentMethod | string | null;
   couponCode?: string | null;
   /** Signed-in account, resolved from the session cookie server-side (null = guest). */
   userId?: string | null;
@@ -74,6 +89,9 @@ export type QuoteResult = {
   couponCode?: string;
   promotionId?: string;
   discountReason?: string;
+  paymentMethod: PaymentMethod;
+  bookingFeeCents: number;
+  depositCents: number;
   totalCents: number;
   commissionRateBps: number;
   commissionCents: number;
@@ -220,7 +238,13 @@ export async function quoteBooking(input: QuoteInput): Promise<QuoteResult> {
     }
   }
 
-  const totalCents = Math.max(0, subtotalCents - discountCents);
+  const paymentMethod = normalisePaymentMethod(input.paymentMethod);
+  const payableCents = Math.max(0, subtotalCents - discountCents);
+  const bookingFeeCents =
+    paymentMethod === "VENUE" ? applyBps(payableCents, VENUE_BOOKING_FEE_BPS) : 0;
+  const totalCents = payableCents + bookingFeeCents;
+  const depositCents =
+    paymentMethod === "VENUE" ? applyBps(totalCents, VENUE_DEPOSIT_BPS) : 0;
   const defaultBps = await defaultCommissionBps();
   const comm = commissionFor(totalCents, {
     product,
@@ -235,6 +259,9 @@ export async function quoteBooking(input: QuoteInput): Promise<QuoteResult> {
     couponCode,
     promotionId,
     discountReason,
+    paymentMethod,
+    bookingFeeCents,
+    depositCents,
     totalCents,
     commissionRateBps: comm.rateBps,
     commissionCents: comm.commissionCents,
@@ -430,6 +457,9 @@ export async function createBooking(input: CreateBookingInput): Promise<Booking>
             subtotalCents: quote.subtotalCents,
             discountCents: quote.discountCents,
             totalCents: quote.totalCents,
+            paymentMethod: quote.paymentMethod,
+            bookingFeeCents: quote.bookingFeeCents,
+            depositCents: quote.depositCents,
             currency: quote.currency,
             couponCode: quote.couponCode ?? null,
             promotionId: quote.promotionId ?? null,
@@ -610,7 +640,15 @@ export async function markBookingPaid(
     include: { supplier: true, items: true },
   });
   if (!existing) throw new BookingError(404, "not_found", "Booking not found");
-  if (["PAID", "CONFIRMED", "COMPLETED"].includes(existing.status)) return existing; // idempotent
+  if (["PAID", "CONFIRMED", "COMPLETED", "SUPPLIER_CONFIRMATION_REQUIRED"].includes(existing.status)) {
+    return existing; // idempotent
+  }
+  // A pay-at-venue booking pays only the deposit online; the balance is due
+  // at the venue, so the booking is held rather than marked fully paid.
+  const depositOnly =
+    existing.paymentMethod === "VENUE" &&
+    existing.depositCents > 0 &&
+    opts.amountCents < existing.totalCents;
 
   const product = await prisma.product.findUnique({
     where: { id: existing.items[0]?.productId ?? "" },
@@ -620,7 +658,7 @@ export async function markBookingPaid(
     const b = await tx.booking.update({
       where: { id: bookingId },
       data: {
-        status: "PAID",
+        status: depositOnly ? "SUPPLIER_CONFIRMATION_REQUIRED" : "PAID",
         confirmedAt: new Date(),
       },
     });
@@ -636,6 +674,7 @@ export async function markBookingPaid(
         paidAt: new Date(),
       },
     });
+    if (depositOnly) return b;
     if (product?.instantConfirm) {
       return tx.booking.update({ where: { id: bookingId }, data: { status: "CONFIRMED" } });
     }

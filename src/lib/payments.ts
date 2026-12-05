@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { env } from "@/lib/env";
 import { BookingError, markBookingPaid } from "@/lib/bookings";
 import { logError } from "@/lib/logger";
+import { formatMoney } from "@/lib/money";
 
 /**
  * Payment provider architecture.
@@ -69,6 +70,12 @@ export async function startPayment(
   if (!["AWAITING_PAYMENT", "PENDING"].includes(booking.status)) {
     throw new BookingError(409, "invalid_state", "This booking is not awaiting payment");
   }
+  // A pay-at-venue booking collects only the 10% deposit online now;
+  // the balance is paid at the venue.
+  const payableCents =
+    booking.paymentMethod === "VENUE" && booking.depositCents > 0
+      ? booking.depositCents
+      : booking.totalCents;
 
   switch (provider) {
     case "STRIPE": {
@@ -76,17 +83,17 @@ export async function startPayment(
         throw new BookingError(503, "not_configured", "Card payments are not configured");
       }
       const intent = await stripeRequest("payment_intents", {
-        amount: String(booking.totalCents),
+        amount: String(payableCents),
         currency: booking.currency.toLowerCase(),
         "metadata[bookingReference]": booking.reference,
         "automatic_payment_methods[enabled]": "true",
       });
-      await upsertPendingPayment(bookingId, "STRIPE", booking.totalCents, booking.currency, intent.id);
+      await upsertPendingPayment(bookingId, "STRIPE", payableCents, booking.currency, intent.id);
       return { provider, clientSecret: intent.client_secret };
     }
 
     case "BANK_TRANSFER": {
-      await ensurePendingPayment(bookingId, "BANK_TRANSFER", booking.totalCents, booking.currency);
+      await ensurePendingPayment(bookingId, "BANK_TRANSFER", payableCents, booking.currency);
       await prisma.booking.update({
         where: { id: bookingId },
         data: { status: "PENDING" },
@@ -94,9 +101,14 @@ export async function startPayment(
       return {
         provider,
         instructions: [
-          "Transfer the total amount to: Bali Things To Do · Bank Central Asia (BCA) · 1234567890",
+          `Transfer ${formatMoney(payableCents, booking.currency)} to: Bali Things To Do · Bank Central Asia (BCA) · 1234567890`,
           `Use booking reference ${booking.reference} as the payment description.`,
-          "Your booking is confirmed automatically once payment is received (usually within a few hours).",
+          booking.paymentMethod === "VENUE"
+            ? `This is the 10% deposit — the remaining ${formatMoney(
+                booking.totalCents - payableCents,
+                booking.currency
+              )} is paid at the venue.`
+            : "Your booking is confirmed automatically once payment is received (usually within a few hours).",
         ],
       };
     }
@@ -123,7 +135,7 @@ export async function startPayment(
       await markBookingPaid(bookingId, {
         provider: "MANUAL",
         externalId: `test_${Date.now()}`,
-        amountCents: booking.totalCents,
+        amountCents: payableCents,
         meta: { test: true },
       });
       return { provider, redirectUrl: `/booking/${booking.reference}` };

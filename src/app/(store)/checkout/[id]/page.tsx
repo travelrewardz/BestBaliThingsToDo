@@ -147,10 +147,32 @@ export default async function CheckoutPage({ params }: { params: Promise<{ id: s
                 <dd>−{formatMoney(booking.discountCents, booking.currency)}</dd>
               </div>
             )}
+            {booking.bookingFeeCents > 0 && (
+              <div className="flex justify-between text-slate-600">
+                <dt>Booking fee · pay at venue (5%)</dt>
+                <dd>{formatMoney(booking.bookingFeeCents, booking.currency)}</dd>
+              </div>
+            )}
             <div className="flex justify-between border-t border-slate-100 pt-2 text-base font-extrabold text-slate-900">
               <dt>Total</dt>
               <dd>{formatMoney(booking.totalCents, booking.currency)}</dd>
             </div>
+            {booking.paymentMethod === "VENUE" && (
+              <div className="mt-1 space-y-1 border-t border-dashed border-slate-200 pt-2 text-xs text-slate-600">
+                <div className="flex justify-between gap-3">
+                  <dt>Deposit paid online now (10%)</dt>
+                  <dd className="font-semibold">
+                    {formatMoney(booking.depositCents, booking.currency)}
+                  </dd>
+                </div>
+                <div className="flex justify-between gap-3">
+                  <dt>Balance at the venue</dt>
+                  <dd className="font-semibold">
+                    {formatMoney(booking.totalCents - booking.depositCents, booking.currency)}
+                  </dd>
+                </div>
+              </div>
+            )}
           </dl>
           <p className="mt-3 text-xs text-slate-400">
             Supplier: {booking.supplierId ? "Bali Things To Do partner" : "—"} · Reference {booking.reference}

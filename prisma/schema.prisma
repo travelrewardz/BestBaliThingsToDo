@@ -528,6 +528,13 @@ model Booking {
   couponCode    String?
   promotionId   String?
 
+  // Payment choice: FULL = everything paid online, no fee. VENUE = a 10%
+  // deposit is paid now, a 5% booking fee is added to the total and the
+  // remaining balance is paid at the venue.
+  paymentMethod   String @default("FULL")
+  bookingFeeCents Float  @default(0)
+  depositCents    Float  @default(0)
+
   commissionRateBps     Int   @default(1500)
   commissionCents       Float @default(0)
   supplierEarningsCents Float @default(0)

@@ -41,6 +41,9 @@ type Quote = {
   currency: string;
   totalTravelers: number;
   discountReason?: string;
+  paymentMethod?: "FULL" | "VENUE";
+  bookingFeeCents?: number;
+  depositCents?: number;
 };
 
 type Props = {
@@ -188,6 +191,7 @@ export function BookingPage(props: Props) {
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [coupon, setCoupon] = useState("");
   const [agree, setAgree] = useState(false);
+  const [paymentMethod, setPaymentMethod] = useState<"FULL" | "VENUE">("FULL");
 
   const [quote, setQuote] = useState<Quote | null>(null);
   const [remaining, setRemaining] = useState<number | null>(null);
@@ -227,6 +231,7 @@ export function BookingPage(props: Props) {
         adults: adultsN,
         children: childrenN,
         infants: infantsN,
+        paymentMethod,
         couponCode: coupon.trim() || null,
       };
       Promise.all([
@@ -260,7 +265,7 @@ export function BookingPage(props: Props) {
       controller.abort();
       clearTimeout(timer);
     };
-  }, [productId, optionId, date, adultsN, childrenN, infantsN, coupon]);
+  }, [productId, optionId, date, adultsN, childrenN, infantsN, coupon, paymentMethod]);
 
   const overCapacity = tourType === "GROUP" && total > maxParticipants;
   const underMinimum = adultsN < minParticipants;
@@ -358,6 +363,7 @@ export function BookingPage(props: Props) {
           adults: adultsN,
           children: childrenN,
           infants: infantsN,
+          paymentMethod,
           customerName: form.name.trim(),
           customerEmail: email,
           customerPhone: form.phone.trim() || null,
@@ -472,6 +478,13 @@ export function BookingPage(props: Props) {
             {display(quote?.totalCents ?? 0)} is due after confirmation — a secure payment link
             follows right away.
           </p>
+          {quote?.paymentMethod === "VENUE" && (
+            <p className="mt-1 text-sm text-slate-600">
+              Pay at venue: {display(quote.depositCents ?? 0)} now, then{" "}
+              {display(quote.totalCents - (quote.depositCents ?? 0))} at the venue. The 5% booking fee
+              is included in the total.
+            </p>
+          )}
           <dl className="mt-6 space-y-2 text-left text-sm">
             <div className="flex justify-between gap-4 border-b border-slate-100 pb-2">
               <dt className="text-slate-500">Tour</dt>
@@ -853,10 +866,49 @@ export function BookingPage(props: Props) {
 
               <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
                 <h2 className="font-display text-lg font-bold text-slate-900">Payment</h2>
-                <p className="mt-1 text-sm text-slate-600">
-                  Your seats are held while you finish the last step. You&apos;ll pay with PayPal
-                  {freeCancellation ? " or cash on arrival where offered" : ""} — free cancellation
-                  until 24 hours before the start.
+                <div className="mt-3 grid gap-2">
+                  {(
+                    [
+                      { value: "FULL" as const, title: "Full payment", hint: "No booking fee" },
+                      {
+                        value: "VENUE" as const,
+                        title: "Pay at venue",
+                        hint: quote
+                          ? `10% deposit now + 5% booking fee (${display(quote.bookingFeeCents ?? 0)})`
+                          : "10% deposit now + 5% booking fee",
+                      },
+                    ] as const
+                  ).map((m) => (
+                    <label
+                      key={m.value}
+                      className={`flex cursor-pointer items-start gap-3 rounded-xl border px-3.5 py-3 transition ${
+                        paymentMethod === m.value
+                          ? "border-brand-600 bg-brand-50 ring-2 ring-brand-500/20"
+                          : "border-slate-200 hover:border-brand-300"
+                      }`}
+                    >
+                      <input
+                        type="radio"
+                        name="payment-method"
+                        value={m.value}
+                        checked={paymentMethod === m.value}
+                        onChange={() => setPaymentMethod(m.value)}
+                        className="mt-0.5 h-4 w-4 border-slate-300"
+                      />
+                      <span className="min-w-0">
+                        <span className="block text-sm font-bold text-slate-900">{m.title}</span>
+                        <span className="block text-xs text-slate-500">{m.hint}</span>
+                      </span>
+                    </label>
+                  ))}
+                </div>
+                <p className="mt-3 text-sm text-slate-600">
+                  {paymentMethod === "VENUE" && quote
+                    ? `Pay a ${display(quote.depositCents ?? 0)} deposit now — the ${display(
+                        quote.totalCents - (quote.depositCents ?? 0)
+                      )} balance is paid at the venue. The 5% booking fee is already included in the total.`
+                    : "Your seats are held while you finish the last step. You pay the full total online before the tour — no booking fee."}
+                  {freeCancellation ? " Free cancellation until 24 hours before the start." : ""}
                 </p>
                 <label className="mt-4 flex items-start gap-2 text-xs text-slate-600">
                   <input
@@ -998,10 +1050,30 @@ function SummaryCard({
             <dd>−{display(quote.discountCents)}</dd>
           </div>
         )}
+        {quote && (quote.bookingFeeCents ?? 0) > 0 && (
+          <div className="flex justify-between gap-3 text-slate-600">
+            <dt>Booking fee · pay at venue (5%)</dt>
+            <dd>{display(quote.bookingFeeCents ?? 0)}</dd>
+          </div>
+        )}
         <div className="flex justify-between gap-3 border-t border-slate-100 pt-2 text-base font-extrabold text-slate-900">
           <dt>Total</dt>
           <dd>{display(total)}</dd>
         </div>
+        {quote?.paymentMethod === "VENUE" && (
+          <div className="mt-1 space-y-1 border-t border-dashed border-slate-200 pt-2 text-xs text-slate-600">
+            <div className="flex justify-between gap-3">
+              <dt>Deposit paid online now (10%)</dt>
+              <dd className="font-semibold">{display(quote.depositCents ?? 0)}</dd>
+            </div>
+            <div className="flex justify-between gap-3">
+              <dt>Balance at the venue</dt>
+              <dd className="font-semibold">
+                {display(quote.totalCents - (quote.depositCents ?? 0))}
+              </dd>
+            </div>
+          </div>
+        )}
       </dl>
       <p className="mt-1 text-xs text-slate-400">
         All taxes and fees included{quote ? ` · ${guests}` : ""}

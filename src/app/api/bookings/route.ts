@@ -12,6 +12,7 @@ const schema = z.object({
   adults: z.number().int().min(1).max(50),
   children: z.number().int().min(0).max(50).optional(),
   infants: z.number().int().min(0).max(50).optional(),
+  paymentMethod: z.enum(["FULL", "VENUE"]).nullish(),
   customerName: z.string().min(2).max(100),
   customerEmail: z.string().email(),
   customerPhone: z.string().max(30).nullish(),

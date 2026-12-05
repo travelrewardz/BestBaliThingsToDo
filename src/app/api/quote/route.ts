@@ -12,6 +12,7 @@ const schema = z.object({
   adults: z.number().int().min(1).max(50),
   children: z.number().int().min(0).max(50).optional(),
   infants: z.number().int().min(0).max(50).optional(),
+  paymentMethod: z.enum(["FULL", "VENUE"]).nullish(),
   couponCode: z.string().max(40).nullish(),
   // No userId field: promotion eligibility is derived from the session cookie
   // below, never from the request body.
@@ -37,6 +38,8 @@ export async function POST(req: Request) {
         display: {
           subtotal: formatMoney(quote.subtotalCents, quote.currency),
           discount: formatMoney(quote.discountCents, quote.currency),
+          bookingFee: formatMoney(quote.bookingFeeCents, quote.currency),
+          deposit: formatMoney(quote.depositCents, quote.currency),
           total: formatMoney(quote.totalCents, quote.currency),
         },
       });
