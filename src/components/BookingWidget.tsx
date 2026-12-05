@@ -36,10 +36,7 @@ type Quote = {
   discountReason?: string;
 };
 
-/**
- * Compact −/＋ counter for child & infant counts under the main Guests
- * stepper (age-based prices, so they need their own controls).
- */
+/** Compact −/＋ counter for child & infant counts under the main Guests stepper (age-based prices, so they need their own controls). */
 function AgeStepper({
   label,
   hint,
@@ -85,8 +82,7 @@ function AgeStepper({
   );
 }
 
-/**
- * Sticky "book now" card on the tour page:
+/** Sticky "book now" card on the tour page:
  * date + option + travellers → live price from /api/quote + seats from
  * /api/availability → "Book now" opens the booking page in a small popup
  * window (the tour page stays open behind it), carrying the chosen date, party
@@ -241,8 +237,9 @@ export function BookingWidget({
   const canCheck = baseValid;
   const canBook = baseValid && (!hasOptions || Boolean(optionId));
 
-  // "Book now" opens the booking page in a small popup window, carrying the
-  // date, party and selected package picked here.
+  // "Book now" opens the booking page in a small centered window so the customer keeps
+  // this tour page open behind it. The chosen date, party and package ride
+  // along in the URL, so the booking window opens on that exact option.
   const bookHref = `/book/${slug}?date=${encodeURIComponent(date)}&adults=${adultsN()}&children=${childrenN()}&infants=${infantsN()}${
     optionId ? `&option=${encodeURIComponent(optionId)}` : ""
   }`;
@@ -286,7 +283,7 @@ export function BookingWidget({
   }
 
   return (
-    <aside className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+    <aside className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-sm">
       <div className="flex items-baseline justify-between gap-2">
         <div className="min-w-0">
           <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-brand-700">
@@ -468,6 +465,7 @@ export function BookingWidget({
           Book now
         </Button>
       )}
+
       {hasOptions && checked && !optionId && (
         <p className="mt-2 text-center text-xs font-semibold text-slate-500">
           Choose a package above to see your total and book.
