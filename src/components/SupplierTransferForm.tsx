@@ -90,6 +90,16 @@ export function SupplierTransferForm({ mode, transferId, status, adminNote, init
   const removeRoute = (index: number) =>
     setForm((f) => ({ ...f, routes: f.routes.filter((_, i) => i !== index) }));
 
+  const duplicateRoute = (index: number) =>
+    setForm((f) => {
+      const src = f.routes[index];
+      if (!src) return f;
+      const copy = { ...src, tiers: src.tiers.map((t) => ({ ...t })) };
+      const next = [...f.routes];
+      next.splice(index + 1, 0, copy);
+      return { ...f, routes: next };
+    });
+
   const openRouteModal = () => {
     setDraftRoute(emptyRoute(form.routes[0]?.currency ?? initial.routes[0]?.currency ?? "USD"));
     setModalError(null);
@@ -370,11 +380,16 @@ export function SupplierTransferForm({ mode, transferId, status, adminNote, init
               <div key={ri} className="rounded-xl border border-slate-200 p-4">
                 <div className="mb-3 flex items-center justify-between">
                   <h3 className="text-sm font-bold text-slate-700">Route {ri + 1}</h3>
-                  {form.routes.length > 1 && (
-                    <Button type="button" variant="ghost" size="sm" className="text-red-600" onClick={() => removeRoute(ri)}>
-                      Remove route
+                  <div className="flex items-center gap-2">
+                    <Button type="button" variant="ghost" size="sm" onClick={() => duplicateRoute(ri)}>
+                      Duplicate
                     </Button>
-                  )}
+                    {form.routes.length > 1 && (
+                      <Button type="button" variant="ghost" size="sm" className="text-red-600" onClick={() => removeRoute(ri)}>
+                        Remove
+                      </Button>
+                    )}
+                  </div>
                 </div>
 
                 <div className="grid gap-4 sm:grid-cols-2">
