@@ -19,18 +19,7 @@ export type TransferFormValues = {
   currency: string;
   priceAdult: string;
   priceChild: string;
-  tier1Price: string;
-  tier1VehicleType: string;
-  tier1PassengersWithLuggage: string;
-  tier1PassengersNoLuggage: string;
-  tier2Price: string;
-  tier2VehicleType: string;
-  tier2PassengersWithLuggage: string;
-  tier2PassengersNoLuggage: string;
-  tier3Price: string;
-  tier3VehicleType: string;
-  tier3PassengersWithLuggage: string;
-  tier3PassengersNoLuggage: string;
+  tiers: readonly { price: string; vehicleType: string; passengersWithLuggage: string; passengersNoLuggage: string }[];
   meetingPoint: string;
   pickupInfo: string;
   departInfo: string;
@@ -107,7 +96,13 @@ export function SupplierTransferForm({
     }
 
     setBusy(submit ? "submit" : "draft");
-    const       payload = {
+    const tiers = form.tiers.map((t) => ({
+        priceCents: t.price ? parseMoneyInput(t.price) : undefined,
+        vehicleType: t.vehicleType,
+        passengersWithLuggage: t.passengersWithLuggage ? Number(t.passengersWithLuggage) : undefined,
+        passengersNoLuggage: t.passengersNoLuggage ? Number(t.passengersNoLuggage) : undefined,
+      }));
+    const payload = {
       name: form.name,
       slug: form.slug || undefined,
       shortDescription: form.shortDescription,
@@ -119,18 +114,7 @@ export function SupplierTransferForm({
       currency: form.currency,
       priceAdultCents: parseMoneyInput(form.priceAdult),
       priceChildCents: parseMoneyInput(form.priceChild),
-      tier1Price: form.tier1Price ? parseMoneyInput(form.tier1Price) : undefined,
-      tier1VehicleType: form.tier1VehicleType,
-      tier1PassengersWithLuggage: form.tier1PassengersWithLuggage ? Number(form.tier1PassengersWithLuggage) : undefined,
-      tier1PassengersNoLuggage: form.tier1PassengersNoLuggage ? Number(form.tier1PassengersNoLuggage) : undefined,
-      tier2Price: form.tier2Price ? parseMoneyInput(form.tier2Price) : undefined,
-      tier2VehicleType: form.tier2VehicleType,
-      tier2PassengersWithLuggage: form.tier2PassengersWithLuggage ? Number(form.tier2PassengersWithLuggage) : undefined,
-      tier2PassengersNoLuggage: form.tier2PassengersNoLuggage ? Number(form.tier2PassengersNoLuggage) : undefined,
-      tier3Price: form.tier3Price ? parseMoneyInput(form.tier3Price) : undefined,
-      tier3VehicleType: form.tier3VehicleType,
-      tier3PassengersWithLuggage: form.tier3PassengersWithLuggage ? Number(form.tier3PassengersWithLuggage) : undefined,
-      tier3PassengersNoLuggage: form.tier3PassengersNoLuggage ? Number(form.tier3PassengersNoLuggage) : undefined,
+      tiers,
       meetingPoint: form.meetingPoint || undefined,
       pickupInfo: form.pickupInfo || undefined,
       departInfo: form.departInfo || undefined,
@@ -376,135 +360,85 @@ export function SupplierTransferForm({
         <section className="rounded-2xl border border-slate-200 bg-white p-5 mt-4">
           <h3 className="font-display text-sm font-bold text-slate-900">Tier pricing</h3>
           <p className="mt-1 text-xs text-slate-500">
-            Set different prices for different passenger tiers. Max 3 tiers.
+            Set different prices for different passenger tiers. Max 5 tiers.
           </p>
           <div className="mt-3 grid gap-3 sm:grid-cols-2">
-            <Field label="Tier 1 price (per vehicle)" htmlFor="tier1">
-              <Input
-                id="tier1"
-                inputMode="decimal"
-                value={form.tier1Price || ""}
-                onChange={(e) => set("tier1Price", e.target.value)}
-                placeholder="e.g. 50000"
-              />
-            </Field>
-            <Field label="Tier 1 vehicle type" htmlFor="tier1veh">
-              <Select
-                id="tier1veh"
-                value={form.tier1VehicleType || "PRIVATE_CAR"}
-                onChange={(e) => set("tier1VehicleType", e.target.value as TransferType)}
+            {/* Dynamic tier fields */}
+            {form.tiers.map((tier, index) => (
+              <div key={index} className="mb-3 p-3 border rounded">
+                <Field label="Tier price (per vehicle)" htmlFor="tierprice">
+                  <Input
+                    id={`tierprice-${index}`}
+                    inputMode="decimal"
+                    value={tier.price || ""}
+                    onChange={(e) =>     set("tiers", [
+                      ...form.tiers.slice(0, index),
+                      { price: e.target.value } as typeof form.tiers[number],
+                      ...form.tiers.slice(index + 1),
+                    ] as readonly typeof form.tiers[number][])}
+
+                  />
+                </Field>
+                <Field label="Vehicle type" htmlFor="tierveh">
+                  <Select
+                    id={`tierveh-${index}`}
+                    value={tier.vehicleType || "PRIVATE_CAR"}
+                    onChange={(e) =>     set("tiers", [
+                      ...form.tiers.slice(0, index),
+                      { vehicleType: e.target.value as string },
+                      ...form.tiers.slice(index + 1),
+                    ] as readonly typeof form.tiers[number][])}
+
+                  >
+                    {TRANSFER_TYPES.map((t) => (
+                      <option key={t.value} value={t.value}>
+                        {t.label}
+                      </option>
+                    ))}
+                  </Select>
+                </Field>
+                <Field label="Passengers with luggage" htmlFor="tierlug">
+                  <Input
+                    id={`tierlug-${index}`}
+                    type="number"
+                    min={1}
+                    max={60}
+                    value={tier.passengersWithLuggage || "4"}
+                    onChange={(e) =>     set("tiers", [
+                      ...form.tiers.slice(0, index),
+                      { passengersWithLuggage: e.target.value as string },
+                      ...form.tiers.slice(index + 1),
+                    ] as readonly typeof form.tiers[number][])}
+
+                  />
+                </Field>
+                <Field label="Passengers no luggage" htmlFor="tiernolug">
+                  <Input
+                    id={`tiernolug-${index}`}
+                    type="number"
+                    min={1}
+                    max={60}
+                    value={tier.passengersNoLuggage || "2"}
+                    onChange={(e) =>     set("tiers", [
+                      ...form.tiers.slice(0, index),
+                      { passengersNoLuggage: e.target.value as string },
+                      ...form.tiers.slice(index + 1),
+                    ] as readonly typeof form.tiers[number][])}
+
+                  />
+                </Field>
+              </div>
+            ))}
+            {/* Add tier button */}
+            <div className="mt-3">
+              <Button
+                variant="outline"
+                onClick={() =>     set("tiers", [...form.tiers, { price: "", vehicleType: "PRIVATE_CAR" as string, passengersWithLuggage: "4" as string, passengersNoLuggage: "2" as string }] as readonly typeof form.tiers[number][])}
+
               >
-                {TRANSFER_TYPES.map((t) => (
-                  <option key={t.value} value={t.value}>
-                    {t.label}
-                  </option>
-                ))}
-              </Select>
-            </Field>
-            <Field label="Tier 1 passengers (with luggage)" htmlFor="tier1lug">
-              <Input
-                id="tier1lug"
-                type="number"
-                min={1}
-                max={60}
-                value={form.tier1PassengersWithLuggage || "4"}
-                onChange={(e) => set("tier1PassengersWithLuggage", e.target.value)}
-              />
-            </Field>
-            <Field label="Tier 1 passengers (no luggage)" htmlFor="tier1nolug">
-              <Input
-                id="tier1nolug"
-                type="number"
-                min={1}
-                max={60}
-                value={form.tier1PassengersNoLuggage || "2"}
-                onChange={(e) => set("tier1PassengersNoLuggage", e.target.value)}
-              />
-            </Field>
-            <Field label="Tier 2 price (per vehicle)" htmlFor="tier2">
-              <Input
-                id="tier2"
-                inputMode="decimal"
-                value={form.tier2Price || ""}
-                onChange={(e) => set("tier2Price", e.target.value)}
-                placeholder="e.g. 45000"
-              />
-            </Field>
-            <Field label="Tier 2 vehicle type" htmlFor="tier2veh">
-              <Select
-                id="tier2veh"
-                value={form.tier2VehicleType || "PRIVATE_CAR"}
-                onChange={(e) => set("tier2VehicleType", e.target.value as TransferType)}
-              >
-                {TRANSFER_TYPES.map((t) => (
-                  <option key={t.value} value={t.value}>
-                    {t.label}
-                  </option>
-                ))}
-              </Select>
-            </Field>
-            <Field label="Tier 2 passengers (with luggage)" htmlFor="tier2lug">
-              <Input
-                id="tier2lug"
-                type="number"
-                min={1}
-                max={60}
-                value={form.tier2PassengersWithLuggage || "3"}
-                onChange={(e) => set("tier2PassengersWithLuggage", e.target.value)}
-              />
-            </Field>
-            <Field label="Tier 2 passengers (no luggage)" htmlFor="tier2nolug">
-              <Input
-                id="tier2nolug"
-                type="number"
-                min={1}
-                max={60}
-                value={form.tier2PassengersNoLuggage || "2"}
-                onChange={(e) => set("tier2PassengersNoLuggage", e.target.value)}
-              />
-            </Field>
-            <Field label="Tier 3 price (per vehicle)" htmlFor="tier3">
-              <Input
-                id="tier3"
-                inputMode="decimal"
-                value={form.tier3Price || ""}
-                onChange={(e) => set("tier3Price", e.target.value)}
-                placeholder="e.g. 40000"
-              />
-            </Field>
-            <Field label="Tier 3 vehicle type" htmlFor="tier3veh">
-              <Select
-                id="tier3veh"
-                value={form.tier3VehicleType || "PRIVATE_CAR"}
-                onChange={(e) => set("tier3VehicleType", e.target.value as TransferType)}
-              >
-                {TRANSFER_TYPES.map((t) => (
-                  <option key={t.value} value={t.value}>
-                    {t.label}
-                  </option>
-                ))}
-              </Select>
-            </Field>
-            <Field label="Tier 3 passengers (with luggage)" htmlFor="tier3lug">
-              <Input
-                id="tier3lug"
-                type="number"
-                min={1}
-                max={60}
-                value={form.tier3PassengersWithLuggage || "2"}
-                onChange={(e) => set("tier3PassengersWithLuggage", e.target.value)}
-              />
-            </Field>
-            <Field label="Tier 3 passengers (no luggage)" htmlFor="tier3nolug">
-              <Input
-                id="tier3nolug"
-                type="number"
-                min={1}
-                max={60}
-                value={form.tier3PassengersNoLuggage || "1"}
-                onChange={(e) => set("tier3PassengersNoLuggage", e.target.value)}
-              />
-            </Field>
+                Add tier
+              </Button>
+            </div>
           </div>
         </section>
         <div className="mt-4 flex flex-wrap gap-5 text-sm text-slate-700">
