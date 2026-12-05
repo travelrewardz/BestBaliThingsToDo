@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
@@ -46,8 +47,14 @@ export default async function SupplierPanelLayout({ children }: { children: Reac
     <div className="min-h-screen bg-slate-50">
       <header className="bg-brand-900">
         <div className="mx-auto flex max-w-7xl items-center gap-4 px-4 py-3">
-          <Link href="/supplier" className="font-display text-lg font-bold text-white">
-            🌴 Bali Things To Do
+                    <Link href="/supplier" aria-label="Best Bali Things To Do — supplier home" className="inline-flex rounded-lg bg-white px-2 py-1">
+            <Image
+              src="/media/logo.png"
+              alt="Best Bali Things To Do"
+              width={1536}
+              height={1024}
+              className="h-8 w-auto"
+            />
           </Link>
           <span className="rounded-full bg-sunset-500 px-2.5 py-0.5 text-xs font-bold uppercase tracking-wide text-white">
             Supplier

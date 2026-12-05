@@ -91,7 +91,7 @@ function baseLayout(opts: {
 <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%">
 <tr><td style="padding:0 16px 16px">
   <a href="${esc(opts.appUrl)}" style="text-decoration:none;font-family:Arial,sans-serif">
-    <span style="font-size:22px;font-weight:800;color:${BRAND.primary}">🌴 ${esc(BRAND.name)}</span>
+    <img src="${esc(opts.appUrl)}/media/logo.png" alt="${esc(BRAND.name)}" width="220" style="display:block;height:auto;width:220px;max-width:100%;border:0" />
   </a>
 </td></tr>
 <tr><td style="background:#ffffff;border-radius:16px;border:1px solid #E2E8F0;padding:28px 28px 8px">

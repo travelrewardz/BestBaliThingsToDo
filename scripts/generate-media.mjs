@@ -5,7 +5,7 @@
  *   /public/media/categories/<slug>.webp   (800x800)
  *   /public/media/blog/<slug>.webp         (1200x675)
  *   /public/media/og-default.jpg           (1200x630)
- *   /public/media/logo.png                 (512x512)
+ *   /public/media/logo.png                 (real brand artwork — not generated)
  *
  * Images are abstract tropical gradients (deterministic per slug) with the
  * title text baked in — replace with real photography via Admin → Media
@@ -180,21 +180,7 @@ async function main() {
   });
   await write(og, path.join(OUT, "og-default.jpg"));
 
-  // Logo (simple palm mark on teal)
-  const logo = `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
-    <rect width="512" height="512" rx="96" fill="#0F766E"/>
-    <circle cx="256" cy="230" r="150" fill="#14B8A6" opacity="0.35"/>
-    <path d="M256 120 C 300 160 340 175 392 170 C 350 205 330 225 316 268" fill="none" stroke="#F97316" stroke-width="26" stroke-linecap="round"/>
-    <path d="M256 120 C 212 160 172 175 120 170 C 162 205 182 225 196 268" fill="none" stroke="#FDE68A" stroke-width="26" stroke-linecap="round"/>
-    <path d="M256 130 L 256 400" stroke="#ffffff" stroke-width="30" stroke-linecap="round"/>
-    <path d="M180 400 Q 256 360 332 400" fill="none" stroke="#ffffff" stroke-width="24" stroke-linecap="round"/>
-  </svg>`;
-  await write(logo, path.join(OUT, "logo.png"));
-  await fs.writeFile(
-    path.join(OUT, "logo.svg"),
-    logo.replace("<svg ", '<svg width="64" height="64" '),
-    "utf8"
-  );
+  // Brand logo: real artwork lives in public/media/logo.png — not generated here.
 
   const count = await countFiles(OUT);
   console.log(`Generated ${count} media files in ${OUT}`);

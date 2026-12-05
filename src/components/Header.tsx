@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Image from "next/image";
 import { prisma } from "@/lib/prisma";
 import { getSessionUser } from "@/lib/auth";
 import { getSetting } from "@/lib/settings";
@@ -55,15 +56,16 @@ export async function Header() {
       </div>
 
       <div className="mx-auto flex max-w-7xl items-center gap-4 px-4 py-3">
-        <Link href="/" className="flex shrink-0 items-center gap-2">
-          <span className="text-2xl">🌴</span>
-          <span className="font-display text-lg font-bold leading-tight text-brand-900">
-            Bali Things To Do
-            <span className="block text-[10px] font-semibold uppercase tracking-[0.2em] text-sunset-500">
-              Best experiences
-            </span>
-          </span>
-        </Link>
+              <Link href="/" aria-label="Best Bali Things To Do — home" className="flex shrink-0 items-center">
+        <Image
+          src="/media/logo.png"
+          alt="Best Bali Things To Do"
+          width={1536}
+          height={1024}
+          priority
+          className="h-11 w-auto sm:h-12"
+        />
+      </Link>
 
         <nav className="ml-6 hidden items-center gap-5 text-sm font-semibold text-slate-600 lg:flex">
           {items.map((item) => (

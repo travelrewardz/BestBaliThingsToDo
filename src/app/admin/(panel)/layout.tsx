@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { requireAdmin } from "@/lib/admin";
@@ -17,8 +18,14 @@ export default async function AdminPanelLayout({ children }: { children: ReactNo
     <div className="min-h-screen bg-slate-50">
       <header className="border-b border-slate-200 bg-white">
         <div className="mx-auto flex max-w-[1400px] items-center gap-3 px-4 py-3">
-          <Link href="/admin" className="font-display text-lg font-bold text-brand-900">
-            🌴 Bali Things To Do
+                    <Link href="/admin" aria-label="Best Bali Things To Do — admin home" className="flex items-center">
+            <Image
+              src="/media/logo.png"
+              alt="Best Bali Things To Do"
+              width={1536}
+              height={1024}
+              className="h-9 w-auto"
+            />
           </Link>
           <span className="rounded-full bg-brand-100 px-2.5 py-0.5 text-xs font-bold uppercase tracking-wide text-brand-700">
             Admin

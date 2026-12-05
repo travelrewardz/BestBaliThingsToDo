@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Image from "next/image";
 import { prisma } from "@/lib/prisma";
 import { getSetting } from "@/lib/settings";
 
@@ -31,7 +32,15 @@ export async function Footer() {
     <footer className="mt-16 bg-brand-900 text-brand-100">
       <div className="mx-auto grid max-w-7xl gap-10 px-4 py-14 md:grid-cols-4">
         <div>
-          <p className="font-display text-xl font-bold text-white">🌴 Bali Things To Do</p>
+                    <Link href="/" aria-label="Best Bali Things To Do — home" className="inline-flex rounded-xl bg-white p-2">
+            <Image
+              src="/media/logo.png"
+              alt="Best Bali Things To Do"
+              width={1536}
+              height={1024}
+              className="h-10 w-auto"
+            />
+          </Link>
           <p className="mt-3 text-sm leading-relaxed text-brand-200">
             Discover the best tours, activities, adventures and experiences in Bali —
             booked with trusted local suppliers.

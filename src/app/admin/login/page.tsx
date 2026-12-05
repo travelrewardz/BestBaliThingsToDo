@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import { Suspense } from "react";
 import Link from "next/link";
 import { AuthForm } from "@/components/AuthForm";
@@ -12,8 +13,14 @@ export default async function AdminLoginPage() {
   if (user?.role === "ADMIN") redirect("/admin");
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-slate-900 px-4 py-10">
-      <Link href="/" className="mb-6 text-2xl font-bold text-white">
-        🌴 Bali Things To Do
+            <Link href="/" aria-label="Best Bali Things To Do — home" className="mb-6 inline-flex rounded-xl bg-white p-2">
+        <Image
+          src="/media/logo.png"
+          alt="Best Bali Things To Do"
+          width={1536}
+          height={1024}
+          className="h-14 w-auto"
+        />
       </Link>
       <Suspense>
         <AuthForm
