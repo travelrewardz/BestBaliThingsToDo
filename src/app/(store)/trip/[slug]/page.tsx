@@ -12,6 +12,7 @@ import { BookingWidget } from "@/components/BookingWidget";
 import { BookingFlowProvider } from "@/components/BookingFlow";
 import { AvailableOptions } from "@/components/AvailableOptions";
 import { TransferRoutes, type TransferRouteDisplay } from "@/components/TransferRoutes";
+import { TransferBookingSidebar } from "@/components/TransferBookingSidebar";
 import { parseTransferRoutes } from "@/lib/transfers";
 import { formatMoney } from "@/lib/money";
 import { effectiveFromPriceCents } from "@/lib/tours";
@@ -492,37 +493,46 @@ export default async function TourPage({ params }: { params: Promise<{ slug: str
 
         {/* Booking sidebar */}
         <div className="lg:sticky lg:top-6 lg:self-start">
-          <BookingWidget
-            productId={tour.id}
-            slug={tour.slug}
-            name={tour.name}
-            currency={tour.currency}
-            minParticipants={tour.minParticipants}
-            maxParticipants={tour.maxParticipants}
-            tourType={tour.tourType}
-            checkOnly={isTransfer}
-            options={tour.options.map((o) => ({
-              id: o.id,
-              name: o.name,
-              startTime: o.startTime,
-              priceAdultCents: o.priceAdultCents,
-              priceChildCents: o.priceChildCents,
-              priceInfantCents: o.priceInfantCents,
-              tiers: o.tiers.map((t) => ({
-                minPax: t.minPax,
-                maxPax: t.maxPax,
-                priceCents: t.priceCents,
-              })),
-              questions: o.questions.map((q) => ({
-                id: q.id,
-                label: q.label,
-                type: q.type as "READ_ONLY" | "TEXT" | "SELECT",
-                remark: q.remark,
-                choices: parseStringList(q.choices),
-                required: q.required,
-              })),
-            }))}
-          />
+          {isTransfer ? (
+            <TransferBookingSidebar
+              slug={tour.slug}
+              name={tour.name}
+              currency={tour.currency}
+              routes={transferRoutesDisplay}
+            />
+          ) : (
+            <BookingWidget
+              productId={tour.id}
+              slug={tour.slug}
+              name={tour.name}
+              currency={tour.currency}
+              minParticipants={tour.minParticipants}
+              maxParticipants={tour.maxParticipants}
+              tourType={tour.tourType}
+              checkOnly={false}
+              options={tour.options.map((o) => ({
+                id: o.id,
+                name: o.name,
+                startTime: o.startTime,
+                priceAdultCents: o.priceAdultCents,
+                priceChildCents: o.priceChildCents,
+                priceInfantCents: o.priceInfantCents,
+                tiers: o.tiers.map((t) => ({
+                  minPax: t.minPax,
+                  maxPax: t.maxPax,
+                  priceCents: t.priceCents,
+                })),
+                questions: o.questions.map((q) => ({
+                  id: q.id,
+                  label: q.label,
+                  type: q.type as "READ_ONLY" | "TEXT" | "SELECT",
+                  remark: q.remark,
+                  choices: parseStringList(q.choices),
+                  required: q.required,
+                })),
+              }))}
+            />
+          )}
         </div>
       </div>
       </BookingFlowProvider>

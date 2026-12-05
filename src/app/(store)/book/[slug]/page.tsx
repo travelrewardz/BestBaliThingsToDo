@@ -17,7 +17,7 @@ function isoShift(daysAhead: number): string {
 
 async function loadTour(slug: string) {
   return prisma.product.findFirst({
-    where: { slug, status: "PUBLISHED", serviceKind: "TOUR" },
+    where: { slug, status: "PUBLISHED" },
     include: {
       supplier: { select: { companyName: true } },
       media: { orderBy: [{ isPrimary: "desc" }, { sortOrder: "asc" }], take: 1 },

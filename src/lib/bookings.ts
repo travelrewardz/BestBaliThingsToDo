@@ -26,6 +26,7 @@ import { sendEmail } from "@/lib/email";
 import { notify, notifyRole, notifySupplier, pushRealtime } from "@/lib/notifications";
 import { hashPassword, randomToken } from "@/lib/auth";
 import { parseStringList } from "@/lib/tours";
+import { isPerPersonType } from "@/lib/transfer-schema";
 import { logger, logError } from "@/lib/logger";
 import type { SessionUser } from "@/lib/auth";
 
@@ -187,10 +188,13 @@ export async function quoteBooking(input: QuoteInput): Promise<QuoteResult> {
   }
 
   const price = await priceForDate(product, date, option, counts.total);
-  const subtotalCents =
-    counts.adults * price.adult +
-    counts.children * price.child +
-    counts.infants * price.infant;
+  const isTransfer = product.serviceKind === "TRANSFER";
+  const perPerson = isTransfer ? isPerPersonType(product.transferType) : true;
+  const subtotalCents = isTransfer && !perPerson
+    ? price.adult
+    : counts.adults * price.adult +
+      counts.children * price.child +
+      counts.infants * price.infant;
 
   // Discount: explicit coupon wins, otherwise an automatic promotion applies.
   let discountCents = 0;

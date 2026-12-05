@@ -3,7 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { audit } from "@/lib/audit";
 import { notifyRole } from "@/lib/notifications";
 import { transferSchema } from "@/lib/transfer-schema";
-import { resolveTransferDestinations, transferProductData, syncTransferMedia } from "@/lib/transfers";
+import { resolveTransferDestinations, transferProductData, syncTransferMedia, syncTransferOptions } from "@/lib/transfers";
 import { uniqueTourSlug } from "@/lib/tours";
 
 export async function POST(req: Request) {
@@ -30,6 +30,7 @@ export async function POST(req: Request) {
         select: { id: true, name: true, slug: true, status: true },
       });
       await syncTransferMedia(tx, created.id, input.media);
+      await syncTransferOptions(tx, created.id, input.routes);
       return created;
     });
 

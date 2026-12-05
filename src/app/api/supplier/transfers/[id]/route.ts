@@ -9,6 +9,7 @@ import {
   resolveTransferDestinations,
   transferProductData,
   syncTransferMedia,
+  syncTransferOptions,
 } from "@/lib/transfers";
 import { uniqueTourSlug, nextTourStatus } from "@/lib/tours";
 
@@ -43,6 +44,7 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
         select: { id: true, name: true, slug: true, status: true },
       });
       await syncTransferMedia(tx, updated.id, input.media);
+      await syncTransferOptions(tx, updated.id, input.routes);
       return updated;
     });
 

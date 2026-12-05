@@ -76,6 +76,7 @@ export function transferProductData(
     instantConfirm: input.instantConfirm,
     freeCancellation: input.freeCancellation,
     familyFriendly: true,
+    bookingCutoffHours: 2,
   };
 }
 
@@ -179,4 +180,59 @@ export function parseTransferRoutes(product: Record<string, unknown> | null): Tr
     ];
   }
   return [];
+}
+
+/** Syncs ProductOption/OptionTier rows from the transfer routes so the
+ *  standard booking flow (quote/create) can price a transfer booking. */
+export async function syncTransferOptions(
+  tx: Prisma.TransactionClient,
+  productId: string,
+  routes: TransferRouteInput[]
+): Promise<void> {
+  await tx.productOption.deleteMany({ where: { productId } });
+  const ids = [...new Set(routes.flatMap((r) => [r.fromDestinationId, r.toDestinationId]))];
+  const dests = await tx.destination.findMany({
+    where: { id: { in: ids } },
+    select: { id: true, name: true },
+  });
+  const nameMap = new Map(dests.map((d) => [d.id, d.name]));
+  for (const [ri, r] of routes.entries()) {
+    const fromName = nameMap.get(r.fromDestinationId) ?? r.fromDestinationId;
+    const toName = nameMap.get(r.toDestinationId) ?? r.toDestinationId;
+    const option = await tx.productOption.create({
+      data: {
+        productId,
+        name: `${fromName} → ${toName}`,
+        startTime: r.departTimes[0] ?? null,
+        priceAdultCents: r.priceAdultCents,
+        priceChildCents: r.priceChildCents,
+        priceInfantCents: 0,
+        sortOrder: ri,
+        active: true,
+      },
+    });
+    const tiers =
+      r.tiers.length > 0
+        ? r.tiers
+        : [
+            {
+              vehicleType: "Standard",
+              passengersWithLuggage: 1,
+              passengersNoLuggage: 1,
+              priceCents: r.priceAdultCents,
+            },
+          ];
+    for (const [ti, t] of tiers.entries()) {
+      await tx.optionTier.create({
+        data: {
+          optionId: option.id,
+          label: t.vehicleType || `Tier ${ti + 1}`,
+          minPax: Math.max(1, t.passengersWithLuggage || 1),
+          maxPax: Math.max(1, t.passengersWithLuggage || 1),
+          priceCents: t.priceCents,
+          sortOrder: ti,
+        },
+      });
+    }
+  }
 }
