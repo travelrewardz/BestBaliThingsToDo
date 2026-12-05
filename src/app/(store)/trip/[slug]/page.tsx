@@ -497,8 +497,6 @@ export default async function TourPage({ params }: { params: Promise<{ slug: str
             slug={tour.slug}
             name={tour.name}
             currency={tour.currency}
-            basePriceCents={effective}
-            priceAdultCents={tour.priceAdultCents}
             minParticipants={tour.minParticipants}
             maxParticipants={tour.maxParticipants}
             tourType={tour.tourType}

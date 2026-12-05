@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { Alert, Button, Field, Input } from "@/components/ui";
 import { formatMoney } from "@/lib/money";
-import { CHILD_AGE_HINT, INFANT_AGE_HINT, formatPackageDate, fromPrice, guestLabel } from "@/lib/package-options";
+import { CHILD_AGE_HINT, INFANT_AGE_HINT, formatPackageDate, guestLabel } from "@/lib/package-options";
 import { useBookingFlow } from "@/components/BookingFlow";
 
 type OptionQuestion = {
@@ -97,8 +97,6 @@ export function BookingWidget({
   slug,
   name,
   currency,
-  basePriceCents,
-  priceAdultCents,
   minParticipants,
   maxParticipants,
   tourType,
@@ -109,8 +107,6 @@ export function BookingWidget({
   slug: string;
   name: string;
   currency: string;
-  basePriceCents: number;
-  priceAdultCents: number;
   minParticipants: number;
   maxParticipants: number;
   tourType: string;
@@ -249,21 +245,13 @@ export function BookingWidget({
 
   const display = (cents: number) => formatMoney(cents, quote?.currency || currency);
 
-  // The "from" headline is the cheapest price this tour can ever be booked at
-  // — the lowest tier across its packages — and stays visible up front.
-  const fromCents = useMemo(
-    () =>
-      hasOptions
-        ? options.reduce(
-            (min, o) => Math.min(min, fromPrice(o, basePriceCents)),
-            Number.POSITIVE_INFINITY
-          )
-        : basePriceCents,
-    [hasOptions, options, basePriceCents]
-  );
+
   // The Subtotal/Total breakdown stays hidden until the customer picks a
   // package to book (tours without options book directly, so they show it).
-  const showBreakdown = Boolean(quote) && (!hasOptions || Boolean(optionId));
+  // Transfers (checkOnly) never use this booking flow, so don't show a price
+  // above the button — their prices live in the route table below.
+  const showBreakdown =
+    Boolean(quote) && !checkOnly && (!hasOptions || Boolean(optionId));
 
   function checkAvailability() {
     setChecked(true);
