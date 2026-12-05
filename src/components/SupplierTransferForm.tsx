@@ -20,11 +20,17 @@ export type TransferFormValues = {
   priceAdult: string;
   priceChild: string;
   tier1Price: string;
-  tier1MaxPassengers: string;
+  tier1VehicleType: string;
+  tier1PassengersWithLuggage: string;
+  tier1PassengersNoLuggage: string;
   tier2Price: string;
-  tier2MaxPassengers: string;
+  tier2VehicleType: string;
+  tier2PassengersWithLuggage: string;
+  tier2PassengersNoLuggage: string;
   tier3Price: string;
-  tier3MaxPassengers: string;
+  tier3VehicleType: string;
+  tier3PassengersWithLuggage: string;
+  tier3PassengersNoLuggage: string;
   meetingPoint: string;
   pickupInfo: string;
   instantConfirm: boolean;
@@ -100,7 +106,7 @@ export function SupplierTransferForm({
     }
 
     setBusy(submit ? "submit" : "draft");
-    const payload = {
+    const       payload = {
       name: form.name,
       slug: form.slug || undefined,
       shortDescription: form.shortDescription,
@@ -113,11 +119,17 @@ export function SupplierTransferForm({
       priceAdultCents: parseMoneyInput(form.priceAdult),
       priceChildCents: parseMoneyInput(form.priceChild),
       tier1Price: form.tier1Price ? parseMoneyInput(form.tier1Price) : undefined,
-      tier1MaxPassengers: form.tier1MaxPassengers ? Number(form.tier1MaxPassengers) : undefined,
+      tier1VehicleType: form.tier1VehicleType,
+      tier1PassengersWithLuggage: form.tier1PassengersWithLuggage ? Number(form.tier1PassengersWithLuggage) : undefined,
+      tier1PassengersNoLuggage: form.tier1PassengersNoLuggage ? Number(form.tier1PassengersNoLuggage) : undefined,
       tier2Price: form.tier2Price ? parseMoneyInput(form.tier2Price) : undefined,
-      tier2MaxPassengers: form.tier2MaxPassengers ? Number(form.tier2MaxPassengers) : undefined,
+      tier2VehicleType: form.tier2VehicleType,
+      tier2PassengersWithLuggage: form.tier2PassengersWithLuggage ? Number(form.tier2PassengersWithLuggage) : undefined,
+      tier2PassengersNoLuggage: form.tier2PassengersNoLuggage ? Number(form.tier2PassengersNoLuggage) : undefined,
       tier3Price: form.tier3Price ? parseMoneyInput(form.tier3Price) : undefined,
-      tier3MaxPassengers: form.tier3MaxPassengers ? Number(form.tier3MaxPassengers) : undefined,
+      tier3VehicleType: form.tier3VehicleType,
+      tier3PassengersWithLuggage: form.tier3PassengersWithLuggage ? Number(form.tier3PassengersWithLuggage) : undefined,
+      tier3PassengersNoLuggage: form.tier3PassengersNoLuggage ? Number(form.tier3PassengersNoLuggage) : undefined,
       meetingPoint: form.meetingPoint || undefined,
       pickupInfo: form.pickupInfo || undefined,
       instantConfirm: form.instantConfirm,
@@ -125,6 +137,7 @@ export function SupplierTransferForm({
       media: form.photoUrl.trim() ? [{ url: form.photoUrl.trim(), alt: form.name }] : [],
       submit,
     };
+
 
     try {
       const res = await fetch(
@@ -187,7 +200,7 @@ export function SupplierTransferForm({
               <p className="mt-1 text-xs text-slate-500">
                 {destinations.find((d) => d.id === form.fromDestinationId)?.region
                   ? `Region: ${destinations.find((d) => d.id === form.fromDestinationId)?.region}`
-                  : "Pick-up point selected."}
+                  : "Specific info will appear here when destination is selected."}
               </p>
             )}
           </Field>
@@ -356,7 +369,7 @@ export function SupplierTransferForm({
             Set different prices for different passenger tiers. Max 3 tiers.
           </p>
           <div className="mt-3 grid gap-3 sm:grid-cols-2">
-            <Field label="Tier 1 price" htmlFor="tier1">
+            <Field label="Tier 1 price (per vehicle)" htmlFor="tier1">
               <Input
                 id="tier1"
                 inputMode="decimal"
@@ -365,17 +378,40 @@ export function SupplierTransferForm({
                 placeholder="e.g. 50000"
               />
             </Field>
-            <Field label="Tier 1 max passengers" htmlFor="tier1pax">
+            <Field label="Tier 1 vehicle type" htmlFor="tier1veh">
+              <Select
+                id="tier1veh"
+                value={form.tier1VehicleType || "PRIVATE_CAR"}
+                onChange={(e) => set("tier1VehicleType", e.target.value as TransferType)}
+              >
+                {TRANSFER_TYPES.map((t) => (
+                  <option key={t.value} value={t.value}>
+                    {t.label}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+            <Field label="Tier 1 passengers (with luggage)" htmlFor="tier1lug">
               <Input
-                id="tier1pax"
+                id="tier1lug"
                 type="number"
                 min={1}
                 max={60}
-                value={form.tier1MaxPassengers || "4"}
-                onChange={(e) => set("tier1MaxPassengers", e.target.value)}
+                value={form.tier1PassengersWithLuggage || "4"}
+                onChange={(e) => set("tier1PassengersWithLuggage", e.target.value)}
               />
             </Field>
-            <Field label="Tier 2 price" htmlFor="tier2">
+            <Field label="Tier 1 passengers (no luggage)" htmlFor="tier1nolug">
+              <Input
+                id="tier1nolug"
+                type="number"
+                min={1}
+                max={60}
+                value={form.tier1PassengersNoLuggage || "2"}
+                onChange={(e) => set("tier1PassengersNoLuggage", e.target.value)}
+              />
+            </Field>
+            <Field label="Tier 2 price (per vehicle)" htmlFor="tier2">
               <Input
                 id="tier2"
                 inputMode="decimal"
@@ -384,17 +420,40 @@ export function SupplierTransferForm({
                 placeholder="e.g. 45000"
               />
             </Field>
-            <Field label="Tier 2 max passengers" htmlFor="tier2pax">
+            <Field label="Tier 2 vehicle type" htmlFor="tier2veh">
+              <Select
+                id="tier2veh"
+                value={form.tier2VehicleType || "PRIVATE_CAR"}
+                onChange={(e) => set("tier2VehicleType", e.target.value as TransferType)}
+              >
+                {TRANSFER_TYPES.map((t) => (
+                  <option key={t.value} value={t.value}>
+                    {t.label}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+            <Field label="Tier 2 passengers (with luggage)" htmlFor="tier2lug">
               <Input
-                id="tier2pax"
+                id="tier2lug"
                 type="number"
                 min={1}
                 max={60}
-                value={form.tier2MaxPassengers || "3"}
-                onChange={(e) => set("tier2MaxPassengers", e.target.value)}
+                value={form.tier2PassengersWithLuggage || "3"}
+                onChange={(e) => set("tier2PassengersWithLuggage", e.target.value)}
               />
             </Field>
-            <Field label="Tier 3 price" htmlFor="tier3">
+            <Field label="Tier 2 passengers (no luggage)" htmlFor="tier2nolug">
+              <Input
+                id="tier2nolug"
+                type="number"
+                min={1}
+                max={60}
+                value={form.tier2PassengersNoLuggage || "2"}
+                onChange={(e) => set("tier2PassengersNoLuggage", e.target.value)}
+              />
+            </Field>
+            <Field label="Tier 3 price (per vehicle)" htmlFor="tier3">
               <Input
                 id="tier3"
                 inputMode="decimal"
@@ -403,14 +462,37 @@ export function SupplierTransferForm({
                 placeholder="e.g. 40000"
               />
             </Field>
-            <Field label="Tier 3 max passengers" htmlFor="tier3pax">
+            <Field label="Tier 3 vehicle type" htmlFor="tier3veh">
+              <Select
+                id="tier3veh"
+                value={form.tier3VehicleType || "PRIVATE_CAR"}
+                onChange={(e) => set("tier3VehicleType", e.target.value as TransferType)}
+              >
+                {TRANSFER_TYPES.map((t) => (
+                  <option key={t.value} value={t.value}>
+                    {t.label}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+            <Field label="Tier 3 passengers (with luggage)" htmlFor="tier3lug">
               <Input
-                id="tier3pax"
+                id="tier3lug"
                 type="number"
                 min={1}
                 max={60}
-                value={form.tier3MaxPassengers || "2"}
-                onChange={(e) => set("tier3MaxPassengers", e.target.value)}
+                value={form.tier3PassengersWithLuggage || "2"}
+                onChange={(e) => set("tier3PassengersWithLuggage", e.target.value)}
+              />
+            </Field>
+            <Field label="Tier 3 passengers (no luggage)" htmlFor="tier3nolug">
+              <Input
+                id="tier3nolug"
+                type="number"
+                min={1}
+                max={60}
+                value={form.tier3PassengersNoLuggage || "1"}
+                onChange={(e) => set("tier3PassengersNoLuggage", e.target.value)}
               />
             </Field>
           </div>

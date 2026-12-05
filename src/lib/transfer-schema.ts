@@ -73,14 +73,6 @@ export const transferSchema = z
     /** true = submit for admin review instead of saving as a draft. */
     submit: z.boolean().default(false),
   })
-  .superRefine((v, ctx) => {
-    if (v.fromDestinationId === v.toDestinationId) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        path: ["toDestinationId"],
-        message: "Pick-up and drop-off destinations must be different",
-      });
-    }
-  });
+  
 
 export type TransferInput = z.infer<typeof transferSchema>;
