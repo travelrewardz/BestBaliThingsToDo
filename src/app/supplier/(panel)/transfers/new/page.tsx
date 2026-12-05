@@ -32,6 +32,7 @@ const emptyTransfer = (currency: string): TransferFormValues => ({
   tier3PassengersNoLuggage: "1",
   meetingPoint: "",
   pickupInfo: "",
+  departInfo: "",
   instantConfirm: true,
   freeCancellation: true,
   photoUrl: "",

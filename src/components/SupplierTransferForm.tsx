@@ -33,6 +33,7 @@ export type TransferFormValues = {
   tier3PassengersNoLuggage: string;
   meetingPoint: string;
   pickupInfo: string;
+  departInfo: string;
   instantConfirm: boolean;
   freeCancellation: boolean;
   photoUrl: string;
@@ -132,6 +133,7 @@ export function SupplierTransferForm({
       tier3PassengersNoLuggage: form.tier3PassengersNoLuggage ? Number(form.tier3PassengersNoLuggage) : undefined,
       meetingPoint: form.meetingPoint || undefined,
       pickupInfo: form.pickupInfo || undefined,
+      departInfo: form.departInfo || undefined,
       instantConfirm: form.instantConfirm,
       freeCancellation: form.freeCancellation,
       media: form.photoUrl.trim() ? [{ url: form.photoUrl.trim(), alt: form.name }] : [],
@@ -197,11 +199,19 @@ export function SupplierTransferForm({
               ))}
             </Select>
             {form.fromDestinationId && (
-              <p className="mt-1 text-xs text-slate-500">
+              <div className="mt-1 text-xs text-slate-500">
                 {destinations.find((d) => d.id === form.fromDestinationId)?.region
                   ? `Region: ${destinations.find((d) => d.id === form.fromDestinationId)?.region}`
                   : "Specific info will appear here when destination is selected."}
-              </p>
+                <Field label="Depart" htmlFor="depart">
+                  <Input
+                    id="depart"
+                    value={form.departInfo || ""}
+                    onChange={(e) => set("departInfo", e.target.value)}
+                    placeholder="e.g. Ngurah Rai International Airport"
+                  />
+                </Field>
+              </div>
             )}
           </Field>
           <Field label="Drop-off destination" required htmlFor="to">

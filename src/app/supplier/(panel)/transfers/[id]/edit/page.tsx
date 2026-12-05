@@ -61,6 +61,7 @@ export default async function EditSupplierTransferPage({
     tier3PassengersNoLuggage: "1",
     meetingPoint: transfer.meetingPoint ?? "",
     pickupInfo: transfer.pickupInfo ?? "",
+    departInfo: "",
     instantConfirm: transfer.instantConfirm,
     freeCancellation: transfer.freeCancellation,
     photoUrl: transfer.media[0]?.url ?? "",
