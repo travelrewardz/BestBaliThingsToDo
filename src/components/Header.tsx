@@ -22,12 +22,26 @@ async function navItems() {
   ];
 }
 
+/**
+ * The header's "Book now" opens its own window on the top-selling published
+ * tour's full-page booking flow; with nothing published it falls back to search.
+ */
+async function bookNowHref() {
+  const top = await prisma.product.findFirst({
+    where: { status: "PUBLISHED", serviceKind: "TOUR" },
+    orderBy: [{ bookingCount: "desc" }, { ratingAvg: "desc" }, { createdAt: "desc" }],
+    select: { slug: true },
+  });
+  return top ? `/book/${top.slug}` : "/search";
+}
+
 export async function Header() {
-  const [user, items, phone, whatsapp] = await Promise.all([
+  const [user, items, phone, whatsapp, bookHref] = await Promise.all([
     getSessionUser(),
     navItems(),
     getSetting("contact_phone", "+62 812 3456 7890"),
     getSetting("contact_whatsapp", "+6281234567890"),
+    bookNowHref(),
   ]);
 
   const accountHref =
@@ -99,7 +113,9 @@ export async function Header() {
             </Link>
           )}
           <Link
-            href="/search"
+            href={bookHref}
+            target="_blank"
+            rel="noopener noreferrer"
             className="rounded-xl bg-sunset-500 px-4 py-2 text-sm font-bold text-white shadow-sm hover:bg-sunset-600"
           >
             Book now

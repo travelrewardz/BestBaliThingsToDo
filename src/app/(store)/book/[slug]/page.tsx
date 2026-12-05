@@ -1,0 +1,111 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { prisma } from "@/lib/prisma";
+import { getSessionUser } from "@/lib/auth";
+import { formatDuration, parseStringList } from "@/lib/tours";
+import { mdToHtml } from "@/lib/md";
+import { BookingPage } from "@/components/BookingPage";
+
+export const dynamic = "force-dynamic";
+
+/** "YYYY-MM-DD" for today + n days (UTC, the tour-date key). */
+function isoShift(daysAhead: number): string {
+  const d = new Date();
+  d.setUTCDate(d.getUTCDate() + daysAhead);
+  return d.toISOString().slice(0, 10);
+}
+
+async function loadTour(slug: string) {
+  return prisma.product.findFirst({
+    where: { slug, status: "PUBLISHED", serviceKind: "TOUR" },
+    include: {
+      supplier: { select: { companyName: true } },
+      media: { orderBy: [{ isPrimary: "desc" }, { sortOrder: "asc" }], take: 1 },
+      options: {
+        where: { active: true },
+        orderBy: [{ startTime: "asc" }, { sortOrder: "asc" }],
+        include: {
+          tiers: { orderBy: { sortOrder: "asc" } },
+          questions: { orderBy: { sortOrder: "asc" } },
+        },
+      },
+    },
+  });
+}
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}): Promise<Metadata> {
+  const { slug } = await params;
+  const tour = await prisma.product.findFirst({
+    where: { slug, status: "PUBLISHED" },
+    select: { name: true },
+  });
+  return {
+    title: tour ? `Book ${tour.name}` : "Book a tour",
+    robots: { index: false },
+  };
+}
+
+export default async function BookTourPage({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
+  const [tour, user] = await Promise.all([loadTour(slug), getSessionUser()]);
+  if (!tour) notFound();
+
+  const customer = user?.role === "CUSTOMER" ? { name: user.name, email: user.email } : null;
+  const blockedReason =
+    user && user.role !== "CUSTOMER"
+      ? "Only customer accounts can book tours. Sign in with a customer account to continue."
+      : null;
+
+  return (
+    <BookingPage
+      productId={tour.id}
+      slug={tour.slug}
+      name={tour.name}
+      supplierName={tour.supplier.companyName}
+      location={tour.location || null}
+      meetingPoint={tour.meetingPoint || null}
+      durationLabel={formatDuration(tour)}
+      image={tour.media[0]?.url ?? null}
+      currency={tour.currency}
+      freeCancellation={tour.freeCancellation}
+      importantInfoHtml={tour.importantInfo ? mdToHtml(tour.importantInfo) : null}
+      minParticipants={tour.minParticipants}
+      maxParticipants={tour.maxParticipants}
+      tourType={tour.tourType}
+      basePrices={{
+        adult: tour.priceAdultCents,
+        child: tour.priceChildCents,
+        infant: tour.priceInfantCents,
+      }}
+      options={tour.options.map((o) => ({
+        id: o.id,
+        name: o.name,
+        startTime: o.startTime,
+        priceAdultCents: o.priceAdultCents,
+        priceChildCents: o.priceChildCents,
+        priceInfantCents: o.priceInfantCents,
+        tiers: o.tiers.map((t) => ({
+          minPax: t.minPax,
+          maxPax: t.maxPax,
+          priceCents: t.priceCents,
+        })),
+        questions: o.questions.map((q) => ({
+          id: q.id,
+          label: q.label,
+          type: q.type as "READ_ONLY" | "TEXT" | "SELECT",
+          remark: q.remark,
+          choices: parseStringList(q.choices),
+          required: q.required,
+        })),
+      }))}
+      minDate={isoShift(Math.ceil(tour.bookingCutoffHours / 24))}
+      maxDate={isoShift(tour.maxAdvanceDays)}
+      customer={customer}
+      blockedReason={blockedReason}
+    />
+  );
+}
