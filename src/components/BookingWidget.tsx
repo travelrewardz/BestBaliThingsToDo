@@ -283,6 +283,7 @@ export function BookingWidget({
   }
 
   return (
+    <>
     <aside className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-sm">
       <div className="flex items-baseline justify-between gap-2">
         <div className="min-w-0">
@@ -486,5 +487,31 @@ export function BookingWidget({
         {name}
       </p>
     </aside>
+    {/* Mobile sticky bottom action bar */}
+    <div className="fixed bottom-0 left-0 right-0 z-50 border-t border-slate-200 bg-white p-3 shadow-lg lg:hidden">
+      {needsCheck ? (
+        <Button
+          className="w-full uppercase tracking-wide"
+          size="lg"
+          onClick={checkAvailability}
+          disabled={!canCheck}
+        >
+          Check availability
+        </Button>
+      ) : canBook ? (
+        <Button
+          onClick={openBookingWindow}
+          size="lg"
+          className="w-full uppercase tracking-wide"
+        >
+          Book now
+        </Button>
+      ) : (
+        <Button className="w-full uppercase tracking-wide" size="lg" disabled>
+          Book now
+        </Button>
+      )}
+    </div>
+    </>
   );
 }
