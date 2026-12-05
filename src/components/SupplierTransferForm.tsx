@@ -373,7 +373,7 @@ export function SupplierTransferForm({
                     value={tier.price || ""}
                     onChange={(e) =>     set("tiers", [
                       ...form.tiers.slice(0, index),
-                      { price: e.target.value } as typeof form.tiers[number],
+                      { ...form.tiers[index], price: e.target.value },
                       ...form.tiers.slice(index + 1),
                     ] as readonly typeof form.tiers[number][])}
 
@@ -385,7 +385,7 @@ export function SupplierTransferForm({
                     value={tier.vehicleType || "PRIVATE_CAR"}
                     onChange={(e) =>     set("tiers", [
                       ...form.tiers.slice(0, index),
-                      { vehicleType: e.target.value as string },
+                      { ...form.tiers[index], vehicleType: e.target.value as string },
                       ...form.tiers.slice(index + 1),
                     ] as readonly typeof form.tiers[number][])}
 
@@ -406,7 +406,7 @@ export function SupplierTransferForm({
                     value={tier.passengersWithLuggage || "4"}
                     onChange={(e) =>     set("tiers", [
                       ...form.tiers.slice(0, index),
-                      { passengersWithLuggage: e.target.value as string },
+                      { ...form.tiers[index], passengersWithLuggage: e.target.value as string },
                       ...form.tiers.slice(index + 1),
                     ] as readonly typeof form.tiers[number][])}
 
@@ -421,7 +421,7 @@ export function SupplierTransferForm({
                     value={tier.passengersNoLuggage || "2"}
                     onChange={(e) =>     set("tiers", [
                       ...form.tiers.slice(0, index),
-                      { passengersNoLuggage: e.target.value as string },
+                      { ...form.tiers[index], passengersNoLuggage: e.target.value as string },
                       ...form.tiers.slice(index + 1),
                     ] as readonly typeof form.tiers[number][])}
 

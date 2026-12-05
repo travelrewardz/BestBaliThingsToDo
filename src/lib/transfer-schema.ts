@@ -56,8 +56,15 @@ export const transferSchema = z
     /** Price per vehicle (the usual way transfers are sold). */
     priceAdultCents: money,
     priceChildCents: money.default(0),
-    maxPassengers: z.number().int().min(1).max(60),
-    meetingPoint: optionalText(200),
+    tiers: z.array(
+      z.object({
+        priceCents: money.optional(),
+        vehicleType: z.string(),
+        passengersWithLuggage: z.number().int().min(1).max(60).optional(),
+        passengersNoLuggage: z.number().int().min(1).max(60).optional(),
+      })
+    ).max(5).default([]),
+        meetingPoint: optionalText(200),
     pickupInfo: optionalText(500),
     instantConfirm: z.boolean().default(true),
     freeCancellation: z.boolean().default(true),
