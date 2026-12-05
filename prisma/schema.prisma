@@ -271,6 +271,7 @@ model Product {
   location           String?
   meetingPoint       String?
   pickupInfo         String?
+  departInfo         String?
   pickupLocations    String? // JSON array of pickup zones
   durationHours      Float   @default(1)
   durationLabel      String? // e.g. "Half day (4 hours)"

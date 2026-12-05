@@ -50,7 +50,7 @@ export default async function EditSupplierTransferPage({
     tiers: transfer.vehicle ? [{ price: '', vehicleType: transfer.vehicle, passengersWithLuggage: '4', passengersNoLuggage: '2' }] : [],
     meetingPoint: transfer.meetingPoint ?? "",
     pickupInfo: transfer.pickupInfo ?? "",
-    departInfo: "",
+    departInfo: transfer.departInfo ?? "",
     instantConfirm: transfer.instantConfirm,
     freeCancellation: transfer.freeCancellation,
     photoUrl: transfer.media[0]?.url ?? "",
