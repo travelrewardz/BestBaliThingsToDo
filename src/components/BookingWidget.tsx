@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Alert, Button, ButtonLink, Field, Input } from "@/components/ui";
+import { Alert, Button, Field, Input } from "@/components/ui";
 import { formatMoney } from "@/lib/money";
 import { CHILD_AGE_HINT, INFANT_AGE_HINT, formatPackageDate, fromPrice, guestLabel } from "@/lib/package-options";
 import { useBookingFlow } from "@/components/BookingFlow";
@@ -88,8 +88,9 @@ function AgeStepper({
 /**
  * Sticky "book now" card on the tour page:
  * date + option + travellers → live price from /api/quote + seats from
- * /api/availability → "Book now" opens the full booking page in its own
- * window, carrying the chosen date, party and package.
+ * /api/availability → "Book now" opens the booking page in a small popup
+ * window (the tour page stays open behind it), carrying the chosen date, party
+ * and selected package.
  *
  * Date/party/option live in the shared BookingFlowProvider so the package
  * cards under Highlights stay in sync. When the tour has pricing options the
@@ -240,8 +241,8 @@ export function BookingWidget({
   const canCheck = baseValid;
   const canBook = baseValid && (!hasOptions || Boolean(optionId));
 
-  // "Book now" opens the full booking page in its own window (like the
-  // header's), carrying the date, party and package picked here.
+  // "Book now" opens the booking page in a small popup window, carrying the
+  // date, party and selected package picked here.
   const bookHref = `/book/${slug}?date=${encodeURIComponent(date)}&adults=${adultsN()}&children=${childrenN()}&infants=${infantsN()}${
     optionId ? `&option=${encodeURIComponent(optionId)}` : ""
   }`;
@@ -266,6 +267,22 @@ export function BookingWidget({
 
   function checkAvailability() {
     setChecked(true);
+  }
+
+  // Opens the booking page in a small centered window so the customer keeps
+  // this tour page open behind it. The chosen date, party and package ride
+  // along in the URL, so the booking window opens on that exact option.
+  function openBookingWindow() {
+    const width = 1040;
+    const height = 820;
+    const left = Math.max(0, Math.round(window.screenX + (window.outerWidth - width) / 2));
+    const top = Math.max(0, Math.round(window.screenY + (window.outerHeight - height) / 2));
+    const win = window.open(
+      bookHref,
+      `booking-${slug}`,
+      `popup=yes,width=${width},height=${height},left=${left},top=${top},resizable=yes,scrollbars=yes`
+    );
+    if (win) win.focus();
   }
 
   return (
@@ -439,14 +456,13 @@ export function BookingWidget({
           Check availability
         </Button>
       ) : canBook ? (
-        <ButtonLink
-          href={bookHref}
-          target="_blank"
+        <Button
+          onClick={openBookingWindow}
           size="lg"
           className="mt-4 w-full uppercase tracking-wide"
         >
           Book now
-        </ButtonLink>
+        </Button>
       ) : (
         <Button className="mt-4 w-full uppercase tracking-wide" size="lg" disabled>
           Book now
@@ -460,7 +476,7 @@ export function BookingWidget({
       <p className="mt-2.5 text-center text-xs text-slate-400">
         {needsCheck
           ? "Payment after confirmation"
-          : "Book now opens the full booking page in a new window"}
+          : "Book now opens a small booking window without leaving this page"}
       </p>
 
       <ul className="mt-4 space-y-1 text-xs text-slate-500">
