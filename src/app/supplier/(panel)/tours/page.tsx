@@ -14,7 +14,7 @@ export default async function SupplierToursPage() {
 
   const [products, destinationRows] = await Promise.all([
     prisma.product.findMany({
-      where: { supplierId: supplier.id, serviceKind: { not: "TRANSFER" } },
+      where: { supplierId: supplier.id },
       orderBy: { createdAt: "desc" },
       select: {
         id: true,

@@ -3,6 +3,7 @@ import { SmartImage, Badge, Stars } from "@/components/ui";
 import { FavoriteButton } from "@/components/FavoriteButton";
 import { formatMoney } from "@/lib/money";
 import { effectiveFromPriceCents, formatDuration } from "@/lib/tours";
+import { transferTypeLabel } from "@/lib/transfer-schema";
 
 export type TourCardData = {
   id: string;
@@ -20,6 +21,8 @@ export type TourCardData = {
   instantConfirm?: boolean;
   freeCancellation?: boolean;
   tourType?: string;
+  serviceKind?: string;
+  transferType?: string | null;
   media?: { url: string; alt: string | null; isPrimary: boolean; sortOrder: number }[];
   destination?: { name: string; slug: string } | null;
   supplier?: { companyName: string } | null;
@@ -43,7 +46,10 @@ export function TourCard({ tour, priority = false }: { tour: TourCardData; prior
           className="transition-transform duration-500 group-hover:scale-105"
         />
         <div className="absolute left-3 top-3 flex flex-wrap gap-1.5">
-          {tour.tourType === "PRIVATE" && <Badge tone="brand">Private</Badge>}
+          {tour.serviceKind === "TRANSFER" && tour.transferType && (
+            <Badge tone="blue">{transferTypeLabel(tour.transferType)}</Badge>
+          )}
+          {tour.tourType === "PRIVATE" && tour.serviceKind !== "TRANSFER" && <Badge tone="brand">Private</Badge>}
           {tour.instantConfirm && <Badge tone="green">Instant</Badge>}
         </div>
         <FavoriteButton productId={tour.id} />

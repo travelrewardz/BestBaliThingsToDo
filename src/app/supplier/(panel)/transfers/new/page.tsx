@@ -11,17 +11,21 @@ const emptyTransfer = (currency: string): TransferFormValues => ({
   slug: "",
   shortDescription: "",
   description: "",
-  fromDestinationId: "",
-  toDestinationId: "",
-  transferType: "PRIVATE_CAR",
-  durationMinutes: "60",
-  currency,
-  priceAdult: "",
-  priceChild: "",
-  tiers: [] as const,
+  routes: [
+    {
+      fromDestinationId: "",
+      toDestinationId: "",
+      departTimes: "",
+      transferType: "PRIVATE_CAR",
+      durationMinutes: "60",
+      currency,
+      priceAdult: "",
+      priceChild: "",
+      tiers: [],
+    },
+  ],
   meetingPoint: "",
   pickupInfo: "",
-  departInfo: "",
   instantConfirm: true,
   freeCancellation: true,
   photoUrl: "",
@@ -38,13 +42,12 @@ export default async function NewSupplierTransferPage() {
   return (
     <>
       <Link href="/supplier/transfers" className="text-sm font-semibold text-brand-700 hover:underline">
-        ← Back to transfer services
+        ← Back to transfers
       </Link>
       <div className="mt-3">
         <h1 className="font-display text-2xl font-bold text-slate-900">New transfer service</h1>
         <p className="mt-1 text-sm text-slate-500">
-          A fixed-price ride from one destination to another — airport taxi, shared shuttle or a
-          private car with driver.
+          A fixed-price ride between destinations — airport taxi, shared shuttle, private car or boat.
         </p>
       </div>
       <div className="mt-6">

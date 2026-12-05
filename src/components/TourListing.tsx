@@ -14,7 +14,7 @@ export type TourListingProps = {
 
 /**
  * Shared storefront collection listing — powers /tours, /bali-activities,
- * /bali-package-tours and /bali-transfer-services.
+ * /bali-package-tours.
  */
 export async function TourListing({
   title,
@@ -25,9 +25,7 @@ export async function TourListing({
   emptyMessage = "No published tours in this collection yet — check back soon.",
 }: TourListingProps) {
   const tours = await prisma.product.findMany({
-    // Transfer rides have their own page (/bali-transfer-services), so they
-    // stay out of the tour collections unless a caller asks for them.
-    where: { status: "PUBLISHED", serviceKind: { not: "TRANSFER" }, ...where },
+    where: { status: "PUBLISHED", ...where },
     orderBy: [{ bookingCount: "desc" }, { ratingAvg: "desc" }],
     include: {
       destination: { select: { name: true, slug: true } },

@@ -1,67 +1,82 @@
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { ApiError } from "@/lib/api";
-import { transferTypeLabel, type TransferInput } from "@/lib/transfer-schema";
-
-/**
- * Server-side helpers for supplier transfer services (Product with
- * serviceKind "TRANSFER").
- */
+import {
+  transferTypeLabel,
+  type TransferInput,
+  type TransferRouteInput,
+} from "@/lib/transfer-schema";
 
 export type TransferPlaces = { fromName: string; toName: string };
 
+/** Resolves all destination ids referenced by the routes; throws 400 on unknown. */
+export async function resolveTransferDestinations(
+  routes: TransferRouteInput[]
+): Promise<Map<string, string>> {
+  const ids = [...new Set(routes.flatMap((r) => [r.fromDestinationId, r.toDestinationId]))];
+  const rows = await prisma.destination.findMany({
+    where: { id: { in: ids } },
+    select: { id: true, name: true },
+  });
+  const map = new Map(rows.map((r) => [r.id, r.name]));
+  for (const id of ids) {
+    if (!map.has(id)) throw new ApiError(400, "Unknown destination", "validation");
+  }
+  return map;
+}
+
 /** Product columns derived from a validated transfer payload. */
-export function transferProductData(input: TransferInput, places: TransferPlaces) {
-  // Transfers are short hops; store the duration in hours like tours do so
-  // cards, filters and the trip page keep working unchanged.
-  const durationHours = Math.max(0.5, Math.round((input.durationMinutes / 60) * 100) / 100);
+export function transferProductData(
+  input: TransferInput,
+  places: TransferPlaces
+) {
+  const first = input.routes[0];
+  const durationHours = Math.max(
+    0.5,
+    Math.round((first.durationMinutes / 60) * 100) / 100
+  );
   return {
     name: input.name,
     shortTitle: `${places.fromName} → ${places.toName}`,
-    subtitle: `${transferTypeLabel(input.transferType)} · ${places.fromName} → ${places.toName}`,
+    subtitle: `${transferTypeLabel(first.transferType)} · ${places.fromName} → ${places.toName}`,
     description: input.description,
     shortDescription: input.shortDescription,
     serviceKind: "TRANSFER",
-    transferFromId: input.fromDestinationId,
-    transferToId: input.toDestinationId,
-    transferType: input.transferType,
-    vehicle: input.vehicle ?? null,
+    transferFromId: first.fromDestinationId,
+    transferToId: first.toDestinationId,
+    transferType: first.transferType,
+    vehicle: null,
+    transferRoutes: JSON.stringify(input.routes),
     // Storefront destination pages use the drop-off point as the destination.
-    destinationId: input.toDestinationId,
+    destinationId: first.toDestinationId,
     destinationLinks: JSON.stringify([
-      { id: input.fromDestinationId, regions: [] },
-      { id: input.toDestinationId, regions: [] },
+      { id: first.fromDestinationId, regions: [] },
+      { id: first.toDestinationId, regions: [] },
     ]),
     categoryLinks: "[]",
     tripLength: "DAY",
     durationHours,
-    durationLabel: `${input.durationMinutes} min transfer`,
+    durationLabel: `${first.durationMinutes} min transfer`,
     tourType: "PRIVATE",
     minParticipants: 1,
-    maxParticipants: input.tiers.length > 0 ? (input.tiers[0].passengersWithLuggage ?? 1) : 1,
-    defaultCapacity: input.tiers.length > 0 ? (input.tiers[0].passengersWithLuggage ?? 1) : 1,
+    maxParticipants:
+      first.tiers.length > 0
+        ? (first.tiers[0].passengersWithLuggage ?? 1)
+        : 1,
+    defaultCapacity:
+      first.tiers.length > 0
+        ? (first.tiers[0].passengersWithLuggage ?? 1)
+        : 1,
     meetingPoint: input.meetingPoint ?? null,
     pickupInfo: input.pickupInfo ?? null,
-    departInfo: input.departInfo ?? null,
-    currency: input.currency,
-    priceAdultCents: input.priceAdultCents,
-    priceChildCents: input.priceChildCents,
+    departInfo: first.departTimes.join(", ") || null,
+    currency: first.currency,
+    priceAdultCents: first.priceAdultCents,
+    priceChildCents: first.priceChildCents,
     instantConfirm: input.instantConfirm,
     freeCancellation: input.freeCancellation,
     familyFriendly: true,
   };
-}
-
-/** Resolves the two destination names, or throws a 400 for an unknown id. */
-export async function transferPlaceNames(fromId: string, toId: string): Promise<TransferPlaces> {
-  const rows = await prisma.destination.findMany({
-    where: { id: { in: [fromId, toId] } },
-    select: { id: true, name: true },
-  });
-  const from = rows.find((r) => r.id === fromId);
-  const to = rows.find((r) => r.id === toId);
-  if (!from || !to) throw new ApiError(400, "Unknown destination", "validation");
-  return { fromName: from.name, toName: to.name };
 }
 
 /** Replaces the product's photos with the payload's media rows. */
@@ -84,10 +99,11 @@ export async function syncTransferMedia(
   }
 }
 
-/** Loads a transfer owned by this supplier (tours are not editable here). */
+/** Loads a transfer owned by this supplier. */
 export async function findOwnedTransfer(productId: string, supplierId: string) {
   return prisma.product.findFirst({
     where: { id: productId, supplierId, serviceKind: "TRANSFER" },
+    include: { media: { orderBy: [{ isPrimary: "desc" }, { sortOrder: "asc" }] } },
   });
 }
 
@@ -98,4 +114,69 @@ export function transferRouteLabel(t: {
 }): string | null {
   if (!t.transferFrom?.name || !t.transferTo?.name) return null;
   return `${t.transferFrom.name} → ${t.transferTo.name}`;
+}
+
+/** Parse stored transferRoutes JSON into a typed array, falling back to legacy single route. */
+export function parseTransferRoutes(product: Record<string, unknown> | null): TransferRouteInput[] {
+  try {
+    const raw = product?.transferRoutes;
+    if (raw) {
+      const parsed = JSON.parse(String(raw));
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        return (parsed as Record<string, unknown>[]).map((r) => {
+          const t = r as Record<string, unknown>;
+          const tiersRaw = Array.isArray(t.tiers) ? (t.tiers as unknown[]) : [];
+          return {
+            id: typeof t.id === "string" ? t.id : undefined,
+            fromDestinationId: String(t.fromDestinationId ?? ""),
+            toDestinationId: String(t.toDestinationId ?? ""),
+            departTimes: Array.isArray(t.departTimes)
+              ? (t.departTimes as unknown[]).map((x) => String(x))
+              : [],
+            transferType: (t.transferType as TransferRouteInput["transferType"]) ?? "PRIVATE_CAR",
+            durationMinutes: Number(t.durationMinutes) || 60,
+            currency: String(t.currency ?? product?.currency ?? "USD"),
+            priceAdultCents: Number(t.priceAdultCents ?? 0),
+            priceChildCents: Number(t.priceChildCents ?? 0),
+            tiers: tiersRaw.map((tier) => {
+              const tt = tier as Record<string, unknown>;
+              return {
+                id: typeof tt.id === "string" ? tt.id : undefined,
+                vehicleType: String(tt.vehicleType ?? ""),
+                passengersWithLuggage: Number(tt.passengersWithLuggage ?? 1),
+                passengersNoLuggage: Number(tt.passengersNoLuggage ?? 1),
+                priceCents: Number(tt.priceCents ?? 0),
+              };
+            }),
+          };
+        });
+      }
+    }
+  } catch {
+    // fall through to legacy
+  }
+  // Legacy single-route fallback
+  const fromId = product?.transferFromId;
+  const toId = product?.transferToId;
+  if (fromId && toId) {
+    return [
+      {
+        fromDestinationId: String(fromId),
+        toDestinationId: String(toId),
+        departTimes: product.departInfo
+          ? String(product.departInfo)
+              .split(",")
+              .map((s: string) => s.trim())
+              .filter(Boolean)
+          : [],
+        transferType: String(product.transferType ?? "PRIVATE_CAR") as TransferRouteInput["transferType"],
+        durationMinutes: Math.round(Number(product.durationHours ?? 1) * 60),
+        currency: String(product.currency ?? "USD"),
+        priceAdultCents: Number(product.priceAdultCents ?? 0),
+        priceChildCents: Number(product.priceChildCents ?? 0),
+        tiers: [],
+      },
+    ];
+  }
+  return [];
 }

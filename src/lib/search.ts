@@ -39,10 +39,8 @@ export type SearchResult = {
 export const DAY_TRIP_MAX_HOURS = 24;
 
 export function tripLengthWhere(length: "day" | "multiday"): Prisma.ProductWhereInput {
-  // Transfers are listed on /bali-transfer-services, not in the tour collections.
   return {
     tripLength: length === "day" ? "DAY" : "MULTIDAY",
-    serviceKind: { not: "TRANSFER" },
   };
 }
 

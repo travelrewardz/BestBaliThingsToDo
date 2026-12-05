@@ -264,8 +264,10 @@ model Product {
   transferFrom   Destination? @relation("TransferFrom", fields: [transferFromId], references: [id])
   transferToId   String?
   transferTo     Destination? @relation("TransferTo", fields: [transferToId], references: [id])
-  transferType   String? // TAXI | PRIVATE_CAR | SHUTTLE | MINIBUS | BOAT
+  transferType   String? // TAXI | PRIVATE_CAR | SHUTTLE | MINIBUS | BOAT (legacy; first route)
   vehicle        String? // e.g. "Toyota Avanza — up to 4 passengers"
+  // JSON array of transfer routes (see src/lib/transfer-schema.ts TransferRoute).
+  transferRoutes String? @default("[]")
 
   // Logistics
   location           String?

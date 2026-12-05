@@ -6,7 +6,7 @@ import { Prisma } from "@prisma/client";
 import { transferSchema } from "@/lib/transfer-schema";
 import {
   findOwnedTransfer,
-  transferPlaceNames,
+  resolveTransferDestinations,
   transferProductData,
   syncTransferMedia,
 } from "@/lib/transfers";
@@ -18,10 +18,6 @@ async function requireOwnedTransfer(productId: string, supplierId: string) {
   return product;
 }
 
-/**
- * PATCH /api/supplier/transfers/[id] — update a transfer service.
- * `submit: true` moves a draft / rejected transfer back into admin review.
- */
 export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }> }) {
   return handle(req, async (req) => {
     const { id } = await ctx.params;
@@ -30,7 +26,9 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
 
     const existing = await requireOwnedTransfer(id, user.supplierId);
     const input = await parseJson(req, transferSchema);
-    const places = await transferPlaceNames(input.fromDestinationId, input.toDestinationId);
+    const destMap = await resolveTransferDestinations(input.routes);
+    const first = input.routes[0];
+    const places = { fromName: destMap.get(first.fromDestinationId)!, toName: destMap.get(first.toDestinationId)! };
 
     const slug =
       input.slug && input.slug !== existing.slug
@@ -69,7 +67,6 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
   });
 }
 
-/** DELETE /api/supplier/transfers/[id] — remove a transfer that has no bookings. */
 export async function DELETE(req: Request, ctx: { params: Promise<{ id: string }> }) {
   return handle(req, async (req) => {
     const { id } = await ctx.params;

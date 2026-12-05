@@ -16,11 +16,10 @@ export default function ToursPage() {
     <TourListing
       title="Tours"
       icon="🧭"
-      blurb="Every published Bali tour and experience — day trips, multi-day packages and transfers, all bookable online with instant confirmation."
+      blurb="Every published Bali tour and experience — day trips and multi-day packages, all bookable online with instant confirmation."
       links={[
         { label: "1 Day Trips", href: "/bali-activities" },
         { label: "Multi-day packages", href: "/bali-package-tours" },
-        { label: "Transfers", href: "/bali-transfer-services" },
       ]}
     />
   );
