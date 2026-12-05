@@ -1,8 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
-import { Alert, Button, Field, Input, Select, Textarea } from "@/components/ui";
+import { Alert, Button, ButtonLink, Field, Input } from "@/components/ui";
 import { formatMoney } from "@/lib/money";
 import { CHILD_AGE_HINT, INFANT_AGE_HINT, formatPackageDate, fromPrice, guestLabel } from "@/lib/package-options";
 import { useBookingFlow } from "@/components/BookingFlow";
@@ -89,7 +88,8 @@ function AgeStepper({
 /**
  * Sticky "book now" card on the tour page:
  * date + option + travellers → live price from /api/quote + seats from
- * /api/availability → sign-in (customers only) → booking created via /api/bookings.
+ * /api/availability → "Book now" opens the full booking page in its own
+ * window, carrying the chosen date, party and package.
  *
  * Date/party/option live in the shared BookingFlowProvider so the package
  * cards under Highlights stay in sync. When the tour has pricing options the
@@ -97,6 +97,7 @@ function AgeStepper({
  */
 export function BookingWidget({
   productId,
+  slug,
   name,
   currency,
   basePriceCents,
@@ -107,6 +108,7 @@ export function BookingWidget({
   options,
 }: {
   productId: string;
+  slug: string;
   name: string;
   currency: string;
   basePriceCents: number;
@@ -116,7 +118,6 @@ export function BookingWidget({
   tourType: string;
   options: OptionRef[];
 }) {
-  const router = useRouter();
   const {
     optionId,
     checked,
@@ -133,33 +134,12 @@ export function BookingWidget({
     setInfants,
   } = useBookingFlow();
   const [coupon, setCoupon] = useState("");
+  const [user, setUser] = useState<{ name: string; email: string; role: string } | null>(null);
 
   const [quote, setQuote] = useState<Quote | null>(null);
   const [remaining, setRemaining] = useState<number | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  const [step, setStep] = useState<"choose" | "details">("choose");
-  const [user, setUser] = useState<{ name: string; email: string; role: string } | null>(null);
-  const [form, setForm] = useState({
-    customerName: "",
-    customerEmail: "",
-    customerPhone: "",
-    pickupLocation: "",
-    specialRequests: "",
-  });
-  const [answers, setAnswers] = useState<Record<string, string>>({});
-  const [submitting, setSubmitting] = useState(false);
-  // Guest checkout: set after a signed-out visitor books, so the widget can
-  // show the confirmation inline instead of redirecting to the sign-in-only
-  // checkout page.
-  const [booked, setBooked] = useState<{ reference: string; email: string } | null>(null);
-
-  const selectedOption = useMemo(
-    () => options.find((o) => o.id === optionId),
-    [options, optionId]
-  );
-  const optionQuestions = selectedOption?.questions ?? [];
 
   useEffect(() => {
     let active = true;
@@ -168,12 +148,7 @@ export function BookingWidget({
       .then((data) => {
         if (!active) return;
         const me = data?.user;
-        if (me?.role === "CUSTOMER") {
-          setUser({ name: me.name, email: me.email, role: me.role });
-          setForm((f) => ({ ...f, customerName: f.customerName || me.name || "" }));
-        } else if (me) {
-          setUser({ name: me.name, email: me.email, role: me.role });
-        }
+        if (me) setUser({ name: me.name, email: me.email, role: me.role });
       })
       .catch(() => undefined);
     return () => {
@@ -265,6 +240,12 @@ export function BookingWidget({
   const canCheck = baseValid;
   const canBook = baseValid && (!hasOptions || Boolean(optionId));
 
+  // "Book now" opens the full booking page in its own window (like the
+  // header's), carrying the date, party and package picked here.
+  const bookHref = `/book/${slug}?date=${encodeURIComponent(date)}&adults=${adultsN()}&children=${childrenN()}&infants=${infantsN()}${
+    optionId ? `&option=${encodeURIComponent(optionId)}` : ""
+  }`;
+
   const display = (cents: number) => formatMoney(cents, quote?.currency || currency);
 
   // The "from" headline is the cheapest price this tour can ever be booked at
@@ -285,116 +266,6 @@ export function BookingWidget({
 
   function checkAvailability() {
     setChecked(true);
-  }
-
-  function startBooking() {
-    if (user && user.role !== "CUSTOMER") {
-      setError("Only customer accounts can book tours. Sign in with a customer account.");
-      return;
-    }
-    // No session? Continue as guest — contact details are collected below.
-    setStep("details");
-    setError(null);
-  }
-
-  async function confirmBooking() {
-    if (!form.customerName.trim() || form.customerName.trim().length < 2) {
-      setError("Please enter the lead traveller's name.");
-      return;
-    }
-    const guestEmail = form.customerEmail.trim();
-    if (!user && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(guestEmail)) {
-      setError("Please enter a valid email — your booking confirmation is sent there.");
-      return;
-    }
-    const missing = optionQuestions.find(
-      (q) =>
-        (q.type === "TEXT" || q.type === "SELECT") && q.required && !(answers[q.id] ?? "").trim()
-    );
-    if (missing) {
-      setError(`Please answer "${missing.label}" — it is required for this option.`);
-      return;
-    }
-    setSubmitting(true);
-    setError(null);
-    try {
-      const res = await fetch("/api/bookings", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          productId,
-          optionId: optionId || null,
-          date,
-          adults: adultsN(),
-          children: childrenN(),
-          infants: infantsN(),
-          customerName: form.customerName,
-          customerEmail: user?.email ?? guestEmail,
-          customerPhone: form.customerPhone || null,
-          pickupLocation: form.pickupLocation || null,
-          specialRequests: form.specialRequests || null,
-          answers: optionQuestions
-            .map((q) => ({
-              questionId: q.id,
-              label: q.label,
-              type: q.type,
-              value: q.type === "READ_ONLY" ? (q.remark ?? "") : (answers[q.id] ?? "").trim(),
-            }))
-            .filter((a) => a.type === "READ_ONLY" || a.value),
-          couponCode: coupon.trim() || null,
-        }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        setError(data?.error?.message ?? "We could not create the booking. Please try again.");
-        return;
-      }
-      if (user) {
-        router.push(data.redirect || `/checkout/${data.id}`);
-      } else {
-        setBooked({ reference: data.reference, email: guestEmail });
-      }
-    } catch {
-      setError("Network error — your booking was not created.");
-    } finally {
-      setSubmitting(false);
-    }
-  }
-
-  // Guest booking completed — show the confirmation inline (the checkout
-  // and account pages require a session).
-  if (booked) {
-    return (
-      <aside className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-        <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-5 text-center">
-          <p className="text-3xl" aria-hidden>
-            🎉
-          </p>
-          <h2 className="mt-2 font-display text-xl font-extrabold text-slate-900">
-            Booking received
-          </h2>
-          <p className="mt-2 text-sm text-slate-700">
-            Reference{" "}
-            <span className="font-mono font-bold text-slate-900">{booked.reference}</span>
-          </p>
-          <p className="mt-2 text-sm text-slate-600">
-            Confirmation sent to <span className="font-semibold">{booked.email}</span>.
-          </p>
-          <p className="mt-3 text-xs text-slate-500">
-            Save your reference. Sign in or create an account with this email to view,
-            change or pay for your booking.
-          </p>
-        </div>
-        <ul className="mt-4 space-y-1 text-xs text-slate-500">
-          <li>🔒 Secure booking — you only pay after choosing a payment method</li>
-          <li>⚡ Instant confirmation on most tours</li>
-          <li>🗓️ Free cancellation on eligible tours</li>
-        </ul>
-        <p className="mt-4 truncate text-xs text-slate-400" title={name}>
-          {name}
-        </p>
-      </aside>
-    );
   }
 
   return (
@@ -558,142 +429,39 @@ export function BookingWidget({
         </div>
       )}
 
-      {step === "choose" ? (
-        <>
-          <Button
-            className="mt-4 w-full uppercase tracking-wide"
-            size="lg"
-            onClick={needsCheck ? checkAvailability : startBooking}
-            disabled={needsCheck ? !canCheck : !canBook}
-          >
-            {needsCheck ? "Check availability" : "Book now"}
-          </Button>
-          {hasOptions && checked && !optionId && (
-            <p className="mt-2 text-center text-xs font-semibold text-slate-500">
-              Choose a package above to see your total and book.
-            </p>
-          )}
-          <p className="mt-2.5 text-center text-xs text-slate-400">
-            Payment after confirmation
-          </p>
-        </>
+      {needsCheck ? (
+        <Button
+          className="mt-4 w-full uppercase tracking-wide"
+          size="lg"
+          onClick={checkAvailability}
+          disabled={!canCheck}
+        >
+          Check availability
+        </Button>
+      ) : canBook ? (
+        <ButtonLink
+          href={bookHref}
+          target="_blank"
+          size="lg"
+          className="mt-4 w-full uppercase tracking-wide"
+        >
+          Book now
+        </ButtonLink>
       ) : (
-        <div className="mt-4 space-y-3 border-t border-slate-100 pt-4">
-          <h3 className="font-display font-bold text-slate-900">Traveller details</h3>
-          <Field label="Lead traveller" htmlFor="bw-name" required>
-            <Input
-              id="bw-name"
-              value={form.customerName}
-              onChange={(e) => setForm((f) => ({ ...f, customerName: e.target.value }))}
-              maxLength={100}
-              required
-            />
-          </Field>
-          <Field
-            label="Email"
-            htmlFor="bw-email"
-            hint="Your booking confirmation is sent here."
-            required={!user}
-          >
-            <Input
-              id="bw-email"
-              type="email"
-              value={user?.email ?? form.customerEmail}
-              onChange={(e) => setForm((f) => ({ ...f, customerEmail: e.target.value }))}
-              readOnly={Boolean(user)}
-              className={user ? "bg-slate-50" : ""}
-              maxLength={120}
-              required
-            />
-          </Field>
-          <Field label="Phone / WhatsApp" htmlFor="bw-phone" hint="Optional">
-            <Input
-              id="bw-phone"
-              value={form.customerPhone}
-              onChange={(e) => setForm((f) => ({ ...f, customerPhone: e.target.value }))}
-              maxLength={30}
-            />
-          </Field>
-          <Field label="Pickup location" htmlFor="bw-pickup" hint="Hotel name or address, if pickup is offered.">
-            <Input
-              id="bw-pickup"
-              value={form.pickupLocation}
-              onChange={(e) => setForm((f) => ({ ...f, pickupLocation: e.target.value }))}
-              maxLength={120}
-            />
-          </Field>
-          <Field label="Special requests" htmlFor="bw-notes" hint="Optional">
-            <Textarea
-              id="bw-notes"
-              value={form.specialRequests}
-              onChange={(e) => setForm((f) => ({ ...f, specialRequests: e.target.value }))}
-              maxLength={1000}
-              className="min-h-20"
-            />
-          </Field>
-          {optionQuestions.length > 0 && (
-            <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
-              <h4 className="text-xs font-bold uppercase tracking-wide text-slate-500">
-                Additional info
-              </h4>
-              {optionQuestions.map((q) =>
-                q.type === "READ_ONLY" ? (
-                  <p key={q.id} className="mt-2 text-sm text-slate-700">
-                    <span className="font-semibold">{q.label}</span>
-                    {q.remark && <span className="text-slate-600"> — {q.remark}</span>}
-                  </p>
-                ) : q.type === "SELECT" ? (
-                  <Field
-                    key={q.id}
-                    label={q.label}
-                    htmlFor={`bw-q-${q.id}`}
-                    required={q.required}
-                    hint={q.remark || undefined}
-                    className="mt-2"
-                  >
-                    <Select
-                      id={`bw-q-${q.id}`}
-                      value={answers[q.id] ?? ""}
-                      onChange={(e) => setAnswers((a) => ({ ...a, [q.id]: e.target.value }))}
-                    >
-                      <option value="">Pick an option…</option>
-                      {q.choices.map((c) => (
-                        <option key={c} value={c}>
-                          {c}
-                        </option>
-                      ))}
-                    </Select>
-                  </Field>
-                ) : (
-                  <Field
-                    key={q.id}
-                    label={q.label}
-                    htmlFor={`bw-q-${q.id}`}
-                    required={q.required}
-                    hint={q.remark || undefined}
-                    className="mt-2"
-                  >
-                    <Input
-                      id={`bw-q-${q.id}`}
-                      value={answers[q.id] ?? ""}
-                      onChange={(e) => setAnswers((a) => ({ ...a, [q.id]: e.target.value }))}
-                      maxLength={500}
-                    />
-                  </Field>
-                )
-              )}
-            </div>
-          )}
-          <div className="flex gap-2">
-            <Button className="flex-1" onClick={() => void confirmBooking()} disabled={submitting || !canBook}>
-              {submitting ? "Booking…" : `Confirm booking${quote ? ` · ${display(quote.totalCents)}` : ""}`}
-            </Button>
-            <Button variant="ghost" onClick={() => setStep("choose")} disabled={submitting}>
-              Back
-            </Button>
-          </div>
-        </div>
+        <Button className="mt-4 w-full uppercase tracking-wide" size="lg" disabled>
+          Book now
+        </Button>
       )}
+      {hasOptions && checked && !optionId && (
+        <p className="mt-2 text-center text-xs font-semibold text-slate-500">
+          Choose a package above to see your total and book.
+        </p>
+      )}
+      <p className="mt-2.5 text-center text-xs text-slate-400">
+        {needsCheck
+          ? "Payment after confirmation"
+          : "Book now opens the full booking page in a new window"}
+      </p>
 
       <ul className="mt-4 space-y-1 text-xs text-slate-500">
         <li>🔒 Secure booking — you only pay after choosing a payment method</li>

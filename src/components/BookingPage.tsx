@@ -64,6 +64,12 @@ type Props = {
   maxDate: string;
   customer: { name: string; email: string } | null;
   blockedReason: string | null;
+  /** Values carried over from the tour page's "Book now" link. */
+  initialDate?: string;
+  initialAdults?: number;
+  initialChildren?: number;
+  initialInfants?: number;
+  initialOptionId?: string;
 };
 
 /** Compact −/＋ counter for children & infants (age-based prices). */
@@ -162,14 +168,25 @@ export function BookingPage(props: Props) {
     maxDate,
     customer,
     blockedReason,
+    initialDate,
+    initialAdults,
+    initialChildren,
+    initialInfants,
+    initialOptionId,
   } = props;
 
   const [step, setStep] = useState<"choose" | "details" | "done">("choose");
-  const [date, setDate] = useState(minDate);
-  const [optionId, setOptionId] = useState("");
-  const [adults, setAdults] = useState(String(Math.max(1, minParticipants)));
-  const [children, setChildren] = useState("0");
-  const [infants, setInfants] = useState("0");
+  const [date, setDate] = useState(
+    initialDate && initialDate >= minDate && initialDate <= maxDate ? initialDate : minDate
+  );
+  const [optionId, setOptionId] = useState(
+    initialOptionId && options.some((o) => o.id === initialOptionId) ? initialOptionId : ""
+  );
+  const [adults, setAdults] = useState(
+    String(Math.min(50, Math.max(1, minParticipants, initialAdults ?? minParticipants)))
+  );
+  const [children, setChildren] = useState(String(Math.min(20, Math.max(0, initialChildren ?? 0))));
+  const [infants, setInfants] = useState(String(Math.min(20, Math.max(0, initialInfants ?? 0))));
   const [pickup, setPickup] = useState("");
   const [notes, setNotes] = useState("");
   const [answers, setAnswers] = useState<Record<string, string>>({});

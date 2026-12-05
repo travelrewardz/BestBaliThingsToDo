@@ -49,8 +49,27 @@ export async function generateMetadata({
   };
 }
 
-export default async function BookTourPage({ params }: { params: Promise<{ slug: string }> }) {
-  const { slug } = await params;
+function text(v: string | string[] | undefined): string | undefined {
+  const value = Array.isArray(v) ? v[0] : v;
+  return value && value.trim() ? value.trim() : undefined;
+}
+
+function count(v: string | string[] | undefined): number | undefined {
+  const value = Number(text(v));
+  return Number.isInteger(value) && value >= 0 ? value : undefined;
+}
+
+export default async function BookTourPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ slug: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const [{ slug }, query] = await Promise.all([params, searchParams]);
+  const requestedDate = text(query.date);
+  const initialDate =
+    requestedDate && /^\d{4}-\d{2}-\d{2}$/.test(requestedDate) ? requestedDate : undefined;
   const [tour, user] = await Promise.all([loadTour(slug), getSessionUser()]);
   if (!tour) notFound();
 
@@ -106,6 +125,11 @@ export default async function BookTourPage({ params }: { params: Promise<{ slug:
       maxDate={isoShift(tour.maxAdvanceDays)}
       customer={customer}
       blockedReason={blockedReason}
+      initialDate={initialDate}
+      initialAdults={count(query.adults)}
+      initialChildren={count(query.children)}
+      initialInfants={count(query.infants)}
+      initialOptionId={text(query.option)}
     />
   );
 }
