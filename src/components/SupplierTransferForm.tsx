@@ -15,12 +15,16 @@ export type TransferFormValues = {
   fromDestinationId: string;
   toDestinationId: string;
   transferType: TransferType;
-  vehicle: string;
   durationMinutes: string;
   currency: string;
   priceAdult: string;
   priceChild: string;
-  maxPassengers: string;
+  tier1Price: string;
+  tier1MaxPassengers: string;
+  tier2Price: string;
+  tier2MaxPassengers: string;
+  tier3Price: string;
+  tier3MaxPassengers: string;
   meetingPoint: string;
   pickupInfo: string;
   instantConfirm: boolean;
@@ -104,12 +108,16 @@ export function SupplierTransferForm({
       fromDestinationId: form.fromDestinationId,
       toDestinationId: form.toDestinationId,
       transferType: form.transferType,
-      vehicle: form.vehicle || undefined,
       durationMinutes: Number(form.durationMinutes),
       currency: form.currency,
       priceAdultCents: parseMoneyInput(form.priceAdult),
       priceChildCents: parseMoneyInput(form.priceChild),
-      maxPassengers: Number(form.maxPassengers),
+      tier1Price: form.tier1Price ? parseMoneyInput(form.tier1Price) : undefined,
+      tier1MaxPassengers: form.tier1MaxPassengers ? Number(form.tier1MaxPassengers) : undefined,
+      tier2Price: form.tier2Price ? parseMoneyInput(form.tier2Price) : undefined,
+      tier2MaxPassengers: form.tier2MaxPassengers ? Number(form.tier2MaxPassengers) : undefined,
+      tier3Price: form.tier3Price ? parseMoneyInput(form.tier3Price) : undefined,
+      tier3MaxPassengers: form.tier3MaxPassengers ? Number(form.tier3MaxPassengers) : undefined,
       meetingPoint: form.meetingPoint || undefined,
       pickupInfo: form.pickupInfo || undefined,
       instantConfirm: form.instantConfirm,
@@ -175,6 +183,13 @@ export function SupplierTransferForm({
                 </option>
               ))}
             </Select>
+            {form.fromDestinationId && (
+              <p className="mt-1 text-xs text-slate-500">
+                {destinations.find((d) => d.id === form.fromDestinationId)?.region
+                  ? `Region: ${destinations.find((d) => d.id === form.fromDestinationId)?.region}`
+                  : "Pick-up point selected."}
+              </p>
+            )}
           </Field>
           <Field label="Drop-off destination" required htmlFor="to">
             <Select
@@ -204,14 +219,6 @@ export function SupplierTransferForm({
               ))}
             </Select>
           </Field>
-          <Field label="Vehicle" hint="e.g. Toyota Avanza — air-conditioned" htmlFor="vehicle">
-            <Input
-              id="vehicle"
-              value={form.vehicle}
-              onChange={(e) => set("vehicle", e.target.value)}
-              placeholder="Toyota Avanza — up to 4 passengers"
-            />
-          </Field>
           <Field label="Journey time (minutes)" required htmlFor="duration">
             <Input
               id="duration"
@@ -220,16 +227,6 @@ export function SupplierTransferForm({
               max={1440}
               value={form.durationMinutes}
               onChange={(e) => set("durationMinutes", e.target.value)}
-            />
-          </Field>
-          <Field label="Max passengers" required htmlFor="pax">
-            <Input
-              id="pax"
-              type="number"
-              min={1}
-              max={60}
-              value={form.maxPassengers}
-              onChange={(e) => set("maxPassengers", e.target.value)}
             />
           </Field>
         </div>
@@ -353,6 +350,71 @@ export function SupplierTransferForm({
             per vehicle.
           </p>
         )}
+        <section className="rounded-2xl border border-slate-200 bg-white p-5 mt-4">
+          <h3 className="font-display text-sm font-bold text-slate-900">Tier pricing</h3>
+          <p className="mt-1 text-xs text-slate-500">
+            Set different prices for different passenger tiers. Max 3 tiers.
+          </p>
+          <div className="mt-3 grid gap-3 sm:grid-cols-2">
+            <Field label="Tier 1 price" htmlFor="tier1">
+              <Input
+                id="tier1"
+                inputMode="decimal"
+                value={form.tier1Price || ""}
+                onChange={(e) => set("tier1Price", e.target.value)}
+                placeholder="e.g. 50000"
+              />
+            </Field>
+            <Field label="Tier 1 max passengers" htmlFor="tier1pax">
+              <Input
+                id="tier1pax"
+                type="number"
+                min={1}
+                max={60}
+                value={form.tier1MaxPassengers || "4"}
+                onChange={(e) => set("tier1MaxPassengers", e.target.value)}
+              />
+            </Field>
+            <Field label="Tier 2 price" htmlFor="tier2">
+              <Input
+                id="tier2"
+                inputMode="decimal"
+                value={form.tier2Price || ""}
+                onChange={(e) => set("tier2Price", e.target.value)}
+                placeholder="e.g. 45000"
+              />
+            </Field>
+            <Field label="Tier 2 max passengers" htmlFor="tier2pax">
+              <Input
+                id="tier2pax"
+                type="number"
+                min={1}
+                max={60}
+                value={form.tier2MaxPassengers || "3"}
+                onChange={(e) => set("tier2MaxPassengers", e.target.value)}
+              />
+            </Field>
+            <Field label="Tier 3 price" htmlFor="tier3">
+              <Input
+                id="tier3"
+                inputMode="decimal"
+                value={form.tier3Price || ""}
+                onChange={(e) => set("tier3Price", e.target.value)}
+                placeholder="e.g. 40000"
+              />
+            </Field>
+            <Field label="Tier 3 max passengers" htmlFor="tier3pax">
+              <Input
+                id="tier3pax"
+                type="number"
+                min={1}
+                max={60}
+                value={form.tier3MaxPassengers || "2"}
+                onChange={(e) => set("tier3MaxPassengers", e.target.value)}
+              />
+            </Field>
+          </div>
+        </section>
         <div className="mt-4 flex flex-wrap gap-5 text-sm text-slate-700">
           <label className="flex items-center gap-2">
             <input
