@@ -72,7 +72,7 @@ export function SupplierTransferForm({ mode, transferId, status, adminNote, init
   const [form, setForm] = useState<TransferFormValues>(initial);
   const [busy, setBusy] = useState<"draft" | "submit" | "upload" | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [routeModalOpen, setRouteModalOpen] = useState(false);
+  const [editingRoute, setEditingRoute] = useState<{ index: number; isNew: boolean } | null>(null);
   const [draftRoute, setDraftRoute] = useState<TransferRouteRow>(emptyRoute(initial.routes[0]?.currency ?? "USD"));
   const [modalError, setModalError] = useState<string | null>(null);
 
@@ -80,12 +80,6 @@ export function SupplierTransferForm({ mode, transferId, status, adminNote, init
     mode === "create" ||
     !status ||
     ["DRAFT", "CHANGES_REQUESTED", "REJECTED"].includes(status);
-
-  const setRoute = (index: number, patch: Partial<TransferRouteRow>) =>
-    setForm((f) => ({
-      ...f,
-      routes: f.routes.map((r, i) => (i === index ? { ...r, ...patch } : r)),
-    }));
 
   const removeRoute = (index: number) =>
     setForm((f) => ({ ...f, routes: f.routes.filter((_, i) => i !== index) }));
@@ -103,11 +97,19 @@ export function SupplierTransferForm({ mode, transferId, status, adminNote, init
   const openRouteModal = () => {
     setDraftRoute(emptyRoute(form.routes[0]?.currency ?? initial.routes[0]?.currency ?? "USD"));
     setModalError(null);
-    setRouteModalOpen(true);
+    setEditingRoute({ index: form.routes.length, isNew: true });
+  };
+
+  const editRoute = (index: number) => {
+    const src = form.routes[index];
+    if (!src) return;
+    setDraftRoute({ ...src, tiers: src.tiers.map((t) => ({ ...t })) });
+    setModalError(null);
+    setEditingRoute({ index, isNew: false });
   };
 
   const closeRouteModal = () => {
-    setRouteModalOpen(false);
+    setEditingRoute(null);
     setModalError(null);
   };
 
@@ -128,8 +130,16 @@ export function SupplierTransferForm({ mode, transferId, status, adminNote, init
       setModalError("Price is required.");
       return;
     }
-    setForm((f) => ({ ...f, routes: [...f.routes, { ...draftRoute }] }));
-    setRouteModalOpen(false);
+    setForm((f) => {
+      const routes = [...f.routes];
+      if (editingRoute?.isNew) {
+        routes.push({ ...draftRoute });
+      } else if (editingRoute && editingRoute.index < routes.length) {
+        routes[editingRoute.index] = { ...draftRoute };
+      }
+      return { ...f, routes };
+    });
+    setEditingRoute(null);
     setModalError(null);
   };
 
@@ -146,35 +156,6 @@ export function SupplierTransferForm({ mode, transferId, status, adminNote, init
     setDraftRoute((r) => ({
       ...r,
       tiers: r.tiers.map((t, i) => (i === ti ? { ...t, ...patch } : t)),
-    }));
-
-  const addTier = (routeIndex: number) =>
-    setForm((f) => ({
-      ...f,
-      routes: f.routes.map((r, i) =>
-        i === routeIndex ? { ...r, tiers: [...r.tiers, emptyTier()] } : r
-      ),
-    }));
-
-  const removeTier = (routeIndex: number, tierIndex: number) =>
-    setForm((f) => ({
-      ...f,
-      routes: f.routes.map((r, i) =>
-        i === routeIndex ? { ...r, tiers: r.tiers.filter((_, ti) => ti !== tierIndex) } : r
-      ),
-    }));
-
-  const updateTier = (routeIndex: number, tierIndex: number, patch: Partial<TransferTierRow>) =>
-    setForm((f) => ({
-      ...f,
-      routes: f.routes.map((r, i) =>
-        i === routeIndex
-          ? {
-              ...r,
-              tiers: r.tiers.map((t, ti) => (ti === tierIndex ? { ...t, ...patch } : t)),
-            }
-          : r
-      ),
     }));
 
   async function upload(file: File) {
@@ -372,215 +353,40 @@ export function SupplierTransferForm({ mode, transferId, status, adminNote, init
           </div>
         </div>
 
-        <div className="mt-4 space-y-5">
+        <div className="mt-3 space-y-2">
+          {form.routes.length === 0 && <p className="text-sm text-slate-400">No routes yet. Add one below.</p>}
           {form.routes.map((route, ri) => {
             const perPerson = isPerPersonType(route.transferType);
-            const priceLabel = perPerson ? "Price per person" : "Price per vehicle";
+            const from = destinations.find((d) => d.id === route.fromDestinationId)?.name ?? "—";
+            const to = destinations.find((d) => d.id === route.toDestinationId)?.name ?? "—";
+            const typeLabel = TRANSFER_TYPES.find((t) => t.value === route.transferType)?.label ?? route.transferType;
             return (
-              <div key={ri} className="rounded-xl border border-slate-200 p-4">
-                <div className="mb-3 flex items-center justify-between">
-                  <h3 className="text-sm font-bold text-slate-700">Route {ri + 1}</h3>
-                  <div className="flex items-center gap-2">
-                    <Button type="button" variant="ghost" size="sm" onClick={() => duplicateRoute(ri)}>
-                      Duplicate
+              <div key={ri} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 px-3 py-2.5">
+                <div className="min-w-0">
+                  <p className="truncate font-semibold text-slate-900">
+                    {from} → {to}
+                  </p>
+                  <p className="mt-0.5 text-xs text-slate-500">
+                    {typeLabel} · {route.durationMinutes} min · {route.departTimes || "no depart times"}
+                    {" · "}{route.tiers.length} tier{route.tiers.length === 1 ? "" : "s"}
+                    {" · "}
+                    {parseMoneyInput(route.priceAdult) > 0
+                      ? formatMoney(parseMoneyInput(route.priceAdult), route.currency) + (perPerson ? " / person" : " / vehicle")
+                      : "no price"}
+                  </p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Button type="button" variant="outline" size="sm" onClick={() => editRoute(ri)}>
+                    Edit
+                  </Button>
+                  <Button type="button" variant="ghost" size="sm" onClick={() => duplicateRoute(ri)}>
+                    Duplicate
+                  </Button>
+                  {form.routes.length > 1 && (
+                    <Button type="button" variant="ghost" size="sm" className="text-red-600" onClick={() => removeRoute(ri)}>
+                      Remove
                     </Button>
-                    {form.routes.length > 1 && (
-                      <Button type="button" variant="ghost" size="sm" className="text-red-600" onClick={() => removeRoute(ri)}>
-                        Remove
-                      </Button>
-                    )}
-                  </div>
-                </div>
-
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <Field label="Pick-up destination" required htmlFor={`from-${ri}`}>
-                    <Select
-                      id={`from-${ri}`}
-                      value={route.fromDestinationId}
-                      onChange={(e) => setRoute(ri, { fromDestinationId: e.target.value })}
-                    >
-                      <option value="">Select pick-up…</option>
-                      {destinations.map((d) => (
-                        <option key={d.id} value={d.id}>
-                          {d.name}
-                          {d.region ? ` (${d.region})` : ""}
-                        </option>
-                      ))}
-                    </Select>
-                  </Field>
-                  <Field label="Drop-off destination" required htmlFor={`to-${ri}`}>
-                    <Select
-                      id={`to-${ri}`}
-                      value={route.toDestinationId}
-                      onChange={(e) => setRoute(ri, { toDestinationId: e.target.value })}
-                    >
-                      <option value="">Select drop-off…</option>
-                      {destinations.map((d) => (
-                        <option key={d.id} value={d.id}>
-                          {d.name}
-                          {d.region ? ` (${d.region})` : ""}
-                        </option>
-                      ))}
-                    </Select>
-                  </Field>
-
-                  <Field
-                    label="Depart"
-                    htmlFor={`depart-${ri}`}
-                    hint="Multiple departure times: separate with commas or new lines (e.g. 08:00, 10:00, 12:00)."
-                  >
-                    <Textarea
-                      id={`depart-${ri}`}
-                      value={route.departTimes}
-                      onChange={(e) => setRoute(ri, { departTimes: e.target.value })}
-                      className="min-h-16"
-                      placeholder="08:00, 10:00, 12:00"
-                    />
-                  </Field>
-
-                  <Field label="Service type" required htmlFor={`type-${ri}`}>
-                    <Select
-                      id={`type-${ri}`}
-                      value={route.transferType}
-                      onChange={(e) => setRoute(ri, { transferType: e.target.value as TransferType })}
-                    >
-                      {TRANSFER_TYPES.map((t) => (
-                        <option key={t.value} value={t.value}>
-                          {t.label}
-                        </option>
-                      ))}
-                    </Select>
-                  </Field>
-
-                  <Field label="Journey time (minutes)" required htmlFor={`dur-${ri}`}>
-                    <Input
-                      id={`dur-${ri}`}
-                      type="number"
-                      min={5}
-                      max={1440}
-                      value={route.durationMinutes}
-                      onChange={(e) => setRoute(ri, { durationMinutes: e.target.value })}
-                    />
-                  </Field>
-                </div>
-
-                {/* Price per route */}
-                <div className="mt-4 rounded-xl bg-slate-50 p-4">
-                  <h4 className="text-sm font-bold text-slate-700">Price (per route)</h4>
-                  <div className="mt-3 grid gap-4 sm:grid-cols-3">
-                    <Field label="Currency" required htmlFor={`cur-${ri}`}>
-                      <Select
-                        id={`cur-${ri}`}
-                        value={route.currency}
-                        onChange={(e) => setRoute(ri, { currency: e.target.value })}
-                      >
-                        {CURRENCIES.map((c) => (
-                          <option key={c} value={c}>
-                            {c}
-                          </option>
-                        ))}
-                      </Select>
-                    </Field>
-                    <Field label={priceLabel} required htmlFor={`price-${ri}`}>
-                      <Input
-                        id={`price-${ri}`}
-                        inputMode="decimal"
-                        value={route.priceAdult}
-                        onChange={(e) => setRoute(ri, { priceAdult: e.target.value })}
-                        placeholder="450000"
-                      />
-                    </Field>
-                    <Field label="Child price (optional)" htmlFor={`child-${ri}`}>
-                      <Input
-                        id={`child-${ri}`}
-                        inputMode="decimal"
-                        value={route.priceChild}
-                        onChange={(e) => setRoute(ri, { priceChild: e.target.value })}
-                        placeholder="0"
-                      />
-                    </Field>
-                  </div>
-                  {parseMoneyInput(route.priceAdult) > 0 && (
-                    <p className="mt-3 text-sm text-slate-600">
-                      Customers pay{" "}
-                      <span className="font-semibold text-slate-900">
-                        {formatMoney(parseMoneyInput(route.priceAdult), route.currency)}
-                      </span>{" "}
-                      {perPerson ? "per person." : "per vehicle."}
-                    </p>
                   )}
-
-                  {/* Tiers */}
-                  <div className="mt-4">
-                    <div className="flex items-center justify-between">
-                      <h5 className="text-xs font-bold uppercase tracking-wide text-slate-500">Tiers</h5>
-                    </div>
-                    <p className="mt-1 text-xs text-slate-500">
-                      Optional tier pricing. Each tier sets a vehicle type and passenger capacity.
-                    </p>
-                    <div className="mt-3 space-y-3">
-                      {route.tiers.map((tier, ti) => (
-                        <div key={ti} className="rounded-xl border border-slate-200 bg-white p-3">
-                          <div className="mb-2 flex items-center justify-between">
-                            <span className="text-xs font-bold text-slate-600">Tier {ti + 1}</span>
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              size="sm"
-                              className="text-red-600"
-                              onClick={() => removeTier(ri, ti)}
-                            >
-                              Remove
-                            </Button>
-                          </div>
-                          <div className="grid gap-3 sm:grid-cols-2">
-                            <Field label="Vehicle type" htmlFor={`vt-${ri}-${ti}`}>
-                              <Input
-                                id={`vt-${ri}-${ti}`}
-                                value={tier.vehicleType}
-                                onChange={(e) => updateTier(ri, ti, { vehicleType: e.target.value })}
-                                placeholder="e.g. Toyota Avanza"
-                              />
-                            </Field>
-                            <Field label="Price" htmlFor={`tprice-${ri}-${ti}`}>
-                              <Input
-                                id={`tprice-${ri}-${ti}`}
-                                inputMode="decimal"
-                                value={tier.price}
-                                onChange={(e) => updateTier(ri, ti, { price: e.target.value })}
-                                placeholder="0"
-                              />
-                            </Field>
-                            <Field label="Passengers with luggage" htmlFor={`lug-${ri}-${ti}`}>
-                              <Input
-                                id={`lug-${ri}-${ti}`}
-                                type="number"
-                                min={1}
-                                max={60}
-                                value={tier.passengersWithLuggage}
-                                onChange={(e) => updateTier(ri, ti, { passengersWithLuggage: e.target.value })}
-                              />
-                            </Field>
-                            <Field label="Passengers with no luggage" htmlFor={`nolug-${ri}-${ti}`}>
-                              <Input
-                                id={`nolug-${ri}-${ti}`}
-                                type="number"
-                                min={1}
-                                max={60}
-                                value={tier.passengersNoLuggage}
-                                onChange={(e) => updateTier(ri, ti, { passengersNoLuggage: e.target.value })}
-                              />
-                            </Field>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                    <div className="mt-3">
-                      <Button type="button" variant="outline" size="sm" onClick={() => addTier(ri)}>
-                        + Add tier
-                      </Button>
-                    </div>
-                  </div>
                 </div>
               </div>
             );
@@ -629,7 +435,7 @@ export function SupplierTransferForm({ mode, transferId, status, adminNote, init
         <span className="text-xs text-slate-500">Transfers go live once the admin team approves them.</span>
       </div>
 
-      {routeModalOpen && (
+      {editingRoute && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
           <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white p-6 shadow-xl">
             <h3 className="font-display text-lg font-bold text-slate-900">Add transfer route</h3>
