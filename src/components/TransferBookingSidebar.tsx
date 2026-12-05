@@ -21,6 +21,7 @@ export function TransferBookingSidebar({
   const { setChecked, date, setDate, minDate, maxDate } = useBookingFlow();
   const [routeIdx, setRouteIdx] = useState(0);
   const [vehicleIdx, setVehicleIdx] = useState(0);
+  const [departTime, setDepartTime] = useState(routes[0]?.departTimes[0] ?? "");
   const [passengers, setPassengers] = useState(1);
 
   const safeRouteIdx = routes.length ? Math.min(routeIdx, routes.length - 1) : 0;
@@ -96,8 +97,10 @@ export function TransferBookingSidebar({
             id="tr-route"
             value={safeRouteIdx}
             onChange={(e) => {
-              setRouteIdx(Number(e.target.value));
+              const idx = Number(e.target.value);
+              setRouteIdx(idx);
               setVehicleIdx(0);
+              setDepartTime(routes[idx]?.departTimes[0] ?? "");
             }}
             className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
           >
@@ -107,10 +110,27 @@ export function TransferBookingSidebar({
               </option>
             ))}
           </select>
-          {route.departTimes.length > 0 && (
-            <p className="mt-1 text-xs text-slate-500">Departures: {route.departTimes.join(", ")}</p>
-          )}
         </div>
+
+        {route.departTimes.length > 0 && (
+          <div>
+            <label htmlFor="tr-depart-time" className="mb-1.5 block text-sm font-semibold uppercase tracking-wide text-slate-700">
+              Select depart time
+            </label>
+            <select
+              id="tr-depart-time"
+              value={route.departTimes.includes(departTime) ? departTime : route.departTimes[0]}
+              onChange={(e) => setDepartTime(e.target.value)}
+              className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+            >
+              {route.departTimes.map((t) => (
+                <option key={t} value={t}>
+                  {t}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
 
         {tiers.length > 0 && (
           <div>
@@ -158,6 +178,7 @@ export function TransferBookingSidebar({
             <span className="font-bold text-brand-700">{formatMoney(totalPrice, route.currency)}</span>
           </div>
           <p className="mt-1 text-xs text-slate-500">
+            {departTime ? `${departTime} · ` : ""}
             {perPerson ? `${passengers} × ${formatMoney(unitPrice, route.currency)}` : "Per vehicle"}
             {" · "}{route.durationMinutes} min
           </p>
