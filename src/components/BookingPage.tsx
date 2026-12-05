@@ -151,8 +151,6 @@ export function BookingPage(props: Props) {
     productId,
     slug,
     name,
-    supplierName,
-    location,
     meetingPoint,
     durationLabel,
     image,
@@ -270,6 +268,9 @@ export function BookingPage(props: Props) {
   const underMinimum = adultsN < minParticipants;
   const soldOut = remaining !== null && remaining <= 0;
   const needsTime = options.length > 0;
+  // Some suppliers sell packages without a fixed departure time ("Flexible").
+  // Then the departure step only needs to say which package is being booked.
+  const hasTimes = options.some((o) => o.startTime);
   const selectedAvailability = selectedOption
     ? optionAvailability(selectedOption, party, limits)
     : null;
@@ -518,9 +519,8 @@ export function BookingPage(props: Props) {
             <h1 className="font-display text-2xl font-extrabold text-slate-900 sm:text-3xl">
               {name}
             </h1>
-            <p className="mt-1 text-sm text-slate-500">
-              {supplierName}
-              {location ? ` · ${location}` : ""}
+            <p className="mt-1 text-sm font-semibold text-slate-600">
+              {selectedOption ? selectedOption.name : "Select your date and package below."}
             </p>
           </header>
 
@@ -541,7 +541,7 @@ export function BookingPage(props: Props) {
                 </p>
               </StepCard>
 
-              <StepCard n={2} title="Choose time">
+              <StepCard n={2} title={hasTimes ? "Choose time" : "Choose package"}>
                 {options.length === 0 ? (
                   <p className="text-sm text-slate-600">
                     This tour has no fixed departure times — the supplier confirms your start time
@@ -567,12 +567,14 @@ export function BookingPage(props: Props) {
                                 : "border-slate-200 hover:border-brand-300"
                             }`}
                           >
-                            <span className="block text-base font-bold text-slate-900">
-                              {o.startTime ?? "Flexible"}
-                            </span>
-                            <span className="mt-0.5 block truncate text-[11px] font-semibold text-slate-500">
+                            <span className="block text-sm font-bold leading-snug text-slate-900">
                               {o.name}
                             </span>
+                            {o.startTime && (
+                              <span className="mt-0.5 block text-[11px] font-bold uppercase tracking-wide text-brand-700">
+                                {o.startTime}
+                              </span>
+                            )}
                             <span
                               className={`mt-0.5 block text-[11px] font-semibold ${
                                 !avail.bookable
