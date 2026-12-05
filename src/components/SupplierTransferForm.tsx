@@ -72,6 +72,9 @@ export function SupplierTransferForm({ mode, transferId, status, adminNote, init
   const [form, setForm] = useState<TransferFormValues>(initial);
   const [busy, setBusy] = useState<"draft" | "submit" | "upload" | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [routeModalOpen, setRouteModalOpen] = useState(false);
+  const [draftRoute, setDraftRoute] = useState<TransferRouteRow>(emptyRoute(initial.routes[0]?.currency ?? "USD"));
+  const [modalError, setModalError] = useState<string | null>(null);
 
   const canSubmit =
     mode === "create" ||
@@ -87,10 +90,52 @@ export function SupplierTransferForm({ mode, transferId, status, adminNote, init
   const removeRoute = (index: number) =>
     setForm((f) => ({ ...f, routes: f.routes.filter((_, i) => i !== index) }));
 
-  const addRoute = () =>
-    setForm((f) => ({
-      ...f,
-      routes: [...f.routes, emptyRoute(f.routes[0]?.currency ?? "USD")],
+  const openRouteModal = () => {
+    setDraftRoute(emptyRoute(form.routes[0]?.currency ?? initial.routes[0]?.currency ?? "USD"));
+    setModalError(null);
+    setRouteModalOpen(true);
+  };
+
+  const closeRouteModal = () => {
+    setRouteModalOpen(false);
+    setModalError(null);
+  };
+
+  const submitRouteModal = () => {
+    if (!draftRoute.fromDestinationId || !draftRoute.toDestinationId) {
+      setModalError("Pick-up and drop-off destinations are required.");
+      return;
+    }
+    if (!draftRoute.departTimes.trim()) {
+      setModalError("Depart time is required.");
+      return;
+    }
+    if (!draftRoute.durationMinutes || Number(draftRoute.durationMinutes) < 5) {
+      setModalError("Journey time must be at least 5 minutes.");
+      return;
+    }
+    if (parseMoneyInput(draftRoute.priceAdult) <= 0) {
+      setModalError("Price is required.");
+      return;
+    }
+    setForm((f) => ({ ...f, routes: [...f.routes, { ...draftRoute }] }));
+    setRouteModalOpen(false);
+    setModalError(null);
+  };
+
+  const setDraft = (patch: Partial<TransferRouteRow>) =>
+    setDraftRoute((r) => ({ ...r, ...patch }));
+
+  const addDraftTier = () =>
+    setDraftRoute((r) => ({ ...r, tiers: [...r.tiers, emptyTier()] }));
+
+  const removeDraftTier = (ti: number) =>
+    setDraftRoute((r) => ({ ...r, tiers: r.tiers.filter((_, i) => i !== ti) }));
+
+  const updateDraftTier = (ti: number, patch: Partial<TransferTierRow>) =>
+    setDraftRoute((r) => ({
+      ...r,
+      tiers: r.tiers.map((t, i) => (i === ti ? { ...t, ...patch } : t)),
     }));
 
   const addTier = (routeIndex: number) =>
@@ -528,7 +573,7 @@ export function SupplierTransferForm({ mode, transferId, status, adminNote, init
         </div>
 
         <div className="mt-4">
-          <Button type="button" variant="outline" size="sm" onClick={addRoute}>
+          <Button type="button" variant="outline" size="sm" onClick={openRouteModal}>
             + Add transfer route
           </Button>
         </div>
@@ -568,6 +613,115 @@ export function SupplierTransferForm({ mode, transferId, status, adminNote, init
         )}
         <span className="text-xs text-slate-500">Transfers go live once the admin team approves them.</span>
       </div>
+
+      {routeModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+          <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white p-6 shadow-xl">
+            <h3 className="font-display text-lg font-bold text-slate-900">Add transfer route</h3>
+            <p className="mt-1 text-sm text-slate-500">Fill in the route details, then add it to the list.</p>
+            {modalError && (
+              <div className="mt-3">
+                <Alert tone="error">{modalError}</Alert>
+              </div>
+            )}
+            <div className="mt-4 space-y-4">
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Field label="Pick-up destination" required>
+                  <Select value={draftRoute.fromDestinationId} onChange={(e) => setDraft({ fromDestinationId: e.target.value })}>
+                    <option value="">Select pick-up…</option>
+                    {destinations.map((d) => (
+                      <option key={d.id} value={d.id}>
+                        {d.name}{d.region ? ` (${d.region})` : ""}
+                      </option>
+                    ))}
+                  </Select>
+                </Field>
+                <Field label="Drop-off destination" required>
+                  <Select value={draftRoute.toDestinationId} onChange={(e) => setDraft({ toDestinationId: e.target.value })}>
+                    <option value="">Select drop-off…</option>
+                    {destinations.map((d) => (
+                      <option key={d.id} value={d.id}>
+                        {d.name}{d.region ? ` (${d.region})` : ""}
+                      </option>
+                    ))}
+                  </Select>
+                </Field>
+                <Field label="Depart" hint="Multiple: comma or new line separated.">
+                  <Textarea
+                    value={draftRoute.departTimes}
+                    onChange={(e) => setDraft({ departTimes: e.target.value })}
+                    className="min-h-16"
+                    placeholder="08:00, 10:00, 12:00"
+                  />
+                </Field>
+                <Field label="Service type" required>
+                  <Select value={draftRoute.transferType} onChange={(e) => setDraft({ transferType: e.target.value as TransferType })}>
+                    {TRANSFER_TYPES.map((t) => (
+                      <option key={t.value} value={t.value}>{t.label}</option>
+                    ))}
+                  </Select>
+                </Field>
+                <Field label="Journey time (minutes)" required>
+                  <Input type="number" min={5} max={1440} value={draftRoute.durationMinutes} onChange={(e) => setDraft({ durationMinutes: e.target.value })} />
+                </Field>
+              </div>
+              <div className="rounded-xl bg-slate-50 p-4">
+                <h4 className="text-sm font-bold text-slate-700">Price (per route)</h4>
+                <div className="mt-3 grid gap-4 sm:grid-cols-3">
+                  <Field label="Currency" required>
+                    <Select value={draftRoute.currency} onChange={(e) => setDraft({ currency: e.target.value })}>
+                      {CURRENCIES.map((c) => (
+                        <option key={c} value={c}>{c}</option>
+                      ))}
+                    </Select>
+                  </Field>
+                  <Field label={isPerPersonType(draftRoute.transferType) ? "Price per person" : "Price per vehicle"} required>
+                    <Input inputMode="decimal" value={draftRoute.priceAdult} onChange={(e) => setDraft({ priceAdult: e.target.value })} placeholder="450000" />
+                  </Field>
+                  <Field label="Child price (optional)">
+                    <Input inputMode="decimal" value={draftRoute.priceChild} onChange={(e) => setDraft({ priceChild: e.target.value })} placeholder="0" />
+                  </Field>
+                </div>
+              </div>
+              <div>
+                <div className="flex items-center justify-between">
+                  <h5 className="text-xs font-bold uppercase tracking-wide text-slate-500">Tiers</h5>
+                  <Button type="button" variant="outline" size="sm" onClick={addDraftTier}>+ Add tier</Button>
+                </div>
+                <p className="mt-1 text-xs text-slate-500">Optional tier pricing. Each tier sets a vehicle type and passenger capacity.</p>
+                <div className="mt-3 space-y-3">
+                  {draftRoute.tiers.map((tier, ti) => (
+                    <div key={ti} className="rounded-xl border border-slate-200 bg-white p-3">
+                      <div className="mb-2 flex items-center justify-between">
+                        <span className="text-xs font-bold text-slate-600">Tier {ti + 1}</span>
+                        <Button type="button" variant="ghost" size="sm" className="text-red-600" onClick={() => removeDraftTier(ti)}>Remove</Button>
+                      </div>
+                      <div className="grid gap-3 sm:grid-cols-2">
+                        <Field label="Vehicle type">
+                          <Input value={tier.vehicleType} onChange={(e) => updateDraftTier(ti, { vehicleType: e.target.value })} placeholder="e.g. Toyota Avanza" />
+                        </Field>
+                        <Field label="Price">
+                          <Input inputMode="decimal" value={tier.price} onChange={(e) => updateDraftTier(ti, { price: e.target.value })} placeholder="0" />
+                        </Field>
+                        <Field label="Passengers with luggage">
+                          <Input type="number" min={1} max={60} value={tier.passengersWithLuggage} onChange={(e) => updateDraftTier(ti, { passengersWithLuggage: e.target.value })} />
+                        </Field>
+                        <Field label="Passengers with no luggage">
+                          <Input type="number" min={1} max={60} value={tier.passengersNoLuggage} onChange={(e) => updateDraftTier(ti, { passengersNoLuggage: e.target.value })} />
+                        </Field>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+            <div className="mt-6 flex flex-wrap items-center gap-3">
+              <Button type="button" variant="dark" onClick={submitRouteModal}>Add route</Button>
+              <Button type="button" variant="outline" onClick={closeRouteModal}>Cancel</Button>
+            </div>
+          </div>
+        </div>
+      )}
     </form>
   );
 }
