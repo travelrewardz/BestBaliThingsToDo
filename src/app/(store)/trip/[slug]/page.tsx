@@ -380,7 +380,7 @@ export default async function TourPage({ params }: { params: Promise<{ slug: str
                 <dt className="text-xs font-bold uppercase tracking-wide text-slate-500">Meeting point</dt>
                 <dd className="mt-1 text-slate-700">{tour.meetingPoint || "Shared with you after booking"}</dd>
               </div>
-              {tour.pickupInfo && (
+      {tour.serviceKind === "TRANSFER" && tour.pickupInfo && (
                 <div className="rounded-xl bg-slate-50 p-3">
                   <dt className="text-xs font-bold uppercase tracking-wide text-slate-500">Pickup</dt>
                   <dd className="mt-1 text-slate-700">{tour.pickupInfo}</dd>
