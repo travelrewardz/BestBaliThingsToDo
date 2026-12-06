@@ -45,6 +45,9 @@ export function DestinationForm({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
+  // Sub destinations are hidden from the public pages and only used as
+  // pick-up / drop-off points in the supplier transfers, so they only need a name.
+  const isSubDestination = v.parentId !== "";
 
   const set = (key: keyof DestinationValues) => (
     e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>
@@ -103,12 +106,14 @@ export function DestinationForm({
       {saved && mode === "edit" && <div className="mb-4"><Alert tone="success">Destination saved.</Alert></div>}
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Name" htmlFor="name" required>
-          <Input id="name" value={v.name} onChange={set("name")} required minLength={1} maxLength={120} />
+        <Field label="Name" htmlFor="name" required className="sm:col-span-2">
+          <Input id="name" value={v.name} onChange={set("name")} required minLength={1} maxLength={120} autoFocus={isSubDestination} />
         </Field>
-        <Field label="Sort order" htmlFor="sortOrder">
-          <Input id="sortOrder" type="number" min="0" value={v.sortOrder} onChange={set("sortOrder")} />
-        </Field>
+        {!isSubDestination && (
+          <Field label="Sort order" htmlFor="sortOrder">
+            <Input id="sortOrder" type="number" min="0" value={v.sortOrder} onChange={set("sortOrder")} />
+          </Field>
+        )}
 
         {hasChildren ? (
           <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm text-slate-600 sm:col-span-2">
@@ -134,86 +139,90 @@ export function DestinationForm({
           </Field>
         ) : null}
 
-        <Field label="URL slug" htmlFor="slug" hint="Leave empty to generate it from the name.">
-          <Input id="slug" value={v.slug} onChange={set("slug")} maxLength={80} placeholder="ubud" />
-        </Field>
-        <Field label="Region" htmlFor="region" hint="e.g. South Bali, Central Bali.">
-          <Input id="region" value={v.region} onChange={set("region")} maxLength={80} />
-        </Field>
-        <ImageUrlField
-          label="Hero image"
-          htmlFor="heroImage"
-          subdir="destinations"
-          hint="Paste a URL or upload from your device."
-          value={v.heroImage}
-          onChange={(value) => {
-            setV((prev) => ({ ...prev, heroImage: value }));
-            setSaved(false);
-          }}
-        />
-        <ImageUrlField
-          label="Card image"
-          htmlFor="image"
-          subdir="destinations"
-          hint="Paste a URL or upload from your device."
-          value={v.image}
-          onChange={(value) => {
-            setV((prev) => ({ ...prev, image: value }));
-            setSaved(false);
-          }}
-        />
-        <Field label="Description" htmlFor="description" className="sm:col-span-2">
-          <Textarea id="description" value={v.description} onChange={set("description")} maxLength={2000} />
-        </Field>
-        <Field label="SEO intro" htmlFor="intro" className="sm:col-span-2" hint="Unique copy for the destination landing page.">
-          <Textarea id="intro" value={v.intro} onChange={set("intro")} maxLength={4000} className="min-h-32" />
-        </Field>
-        <Field label="CTA" htmlFor="ctaText" className="sm:col-span-2" hint="Call-to-action shown in the hero section (e.g. Book now).">
-          <Input id="ctaText" value={v.ctaText} onChange={set("ctaText")} maxLength={200} />
-        </Field>
-        <Field label="CTA description" htmlFor="ctaDescription" className="sm:col-span-2" hint="Supporting text shown under the CTA in the hero section.">
-          <Textarea id="ctaDescription" value={v.ctaDescription} onChange={set("ctaDescription")} maxLength={2000} />
-        </Field>
-        <Field label="Body title (H1)" htmlFor="title" className="sm:col-span-2" hint="Rich title shown in the body. Falls back to the destination name.">
-          <Input id="title" value={v.title} onChange={set("title")} maxLength={200} />
-        </Field>
+        {!isSubDestination && (
+          <>
+            <Field label="URL slug" htmlFor="slug" hint="Leave empty to generate it from the name.">
+              <Input id="slug" value={v.slug} onChange={set("slug")} maxLength={80} placeholder="ubud" />
+            </Field>
+            <Field label="Region" htmlFor="region" hint="e.g. South Bali, Central Bali.">
+              <Input id="region" value={v.region} onChange={set("region")} maxLength={80} />
+            </Field>
+            <ImageUrlField
+              label="Hero image"
+              htmlFor="heroImage"
+              subdir="destinations"
+              hint="Paste a URL or upload from your device."
+              value={v.heroImage}
+              onChange={(value) => {
+                setV((prev) => ({ ...prev, heroImage: value }));
+                setSaved(false);
+              }}
+            />
+            <ImageUrlField
+              label="Card image"
+              htmlFor="image"
+              subdir="destinations"
+              hint="Paste a URL or upload from your device."
+              value={v.image}
+              onChange={(value) => {
+                setV((prev) => ({ ...prev, image: value }));
+                setSaved(false);
+              }}
+            />
+            <Field label="Description" htmlFor="description" className="sm:col-span-2">
+              <Textarea id="description" value={v.description} onChange={set("description")} maxLength={2000} />
+            </Field>
+            <Field label="SEO intro" htmlFor="intro" className="sm:col-span-2" hint="Unique copy for the destination landing page.">
+              <Textarea id="intro" value={v.intro} onChange={set("intro")} maxLength={4000} className="min-h-32" />
+            </Field>
+            <Field label="CTA" htmlFor="ctaText" className="sm:col-span-2" hint="Call-to-action shown in the hero section (e.g. Book now).">
+              <Input id="ctaText" value={v.ctaText} onChange={set("ctaText")} maxLength={200} />
+            </Field>
+            <Field label="CTA description" htmlFor="ctaDescription" className="sm:col-span-2" hint="Supporting text shown under the CTA in the hero section.">
+              <Textarea id="ctaDescription" value={v.ctaDescription} onChange={set("ctaDescription")} maxLength={2000} />
+            </Field>
+            <Field label="Body title (H1)" htmlFor="title" className="sm:col-span-2" hint="Rich title shown in the body. Falls back to the destination name.">
+              <Input id="title" value={v.title} onChange={set("title")} maxLength={200} />
+            </Field>
 
-        <div className="sm:col-span-2">
-          <p className="mb-2 text-sm font-semibold text-slate-700">Highlights (up to 4 hero cards)</p>
-          <div className="grid gap-4 sm:grid-cols-2">
-            {cards.map((card, idx) => (
-              <div key={idx} className="rounded-xl border border-slate-200 bg-slate-50 p-3">
-                <p className="mb-2 text-xs font-bold uppercase tracking-wide text-slate-500">Card {idx + 1}</p>
-                <Field label="Title" htmlFor={`highlight-title-${idx}`}>
-                  <Input
-                    id={`highlight-title-${idx}`}
-                    value={card.title}
-                    onChange={(e) => {
-                      const next = [...cards];
-                      next[idx] = { ...next[idx], title: e.target.value };
-                      setCards(next);
-                      setSaved(false);
-                    }}
-                    maxLength={120}
-                  />
-                </Field>
-                <Field label="Description" htmlFor={`highlight-desc-${idx}`} className="mt-2">
-                  <Textarea
-                    id={`highlight-desc-${idx}`}
-                    value={card.description}
-                    onChange={(e) => {
-                      const next = [...cards];
-                      next[idx] = { ...next[idx], description: e.target.value };
-                      setCards(next);
-                      setSaved(false);
-                    }}
-                    maxLength={1000}
-                  />
-                </Field>
+            <div className="sm:col-span-2">
+              <p className="mb-2 text-sm font-semibold text-slate-700">Highlights (up to 4 hero cards)</p>
+              <div className="grid gap-4 sm:grid-cols-2">
+                {cards.map((card, idx) => (
+                  <div key={idx} className="rounded-xl border border-slate-200 bg-slate-50 p-3">
+                    <p className="mb-2 text-xs font-bold uppercase tracking-wide text-slate-500">Card {idx + 1}</p>
+                    <Field label="Title" htmlFor={`highlight-title-${idx}`}>
+                      <Input
+                        id={`highlight-title-${idx}`}
+                        value={card.title}
+                        onChange={(e) => {
+                          const next = [...cards];
+                          next[idx] = { ...next[idx], title: e.target.value };
+                          setCards(next);
+                          setSaved(false);
+                        }}
+                        maxLength={120}
+                      />
+                    </Field>
+                    <Field label="Description" htmlFor={`highlight-desc-${idx}`} className="mt-2">
+                      <Textarea
+                        id={`highlight-desc-${idx}`}
+                        value={card.description}
+                        onChange={(e) => {
+                          const next = [...cards];
+                          next[idx] = { ...next[idx], description: e.target.value };
+                          setCards(next);
+                          setSaved(false);
+                        }}
+                        maxLength={1000}
+                      />
+                    </Field>
+                  </div>
+                ))}
               </div>
-            ))}
-          </div>
-        </div>
+            </div>
+          </>
+        )}
 
         <label className="flex items-center gap-2 text-sm font-semibold text-slate-700 sm:col-span-2">
           <input type="checkbox" checked={v.active} onChange={set("active")} />
