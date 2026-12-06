@@ -63,8 +63,21 @@ export function assertSameOrigin(req: Request): void {
   } catch {
     throw new ApiError(403, "Invalid request origin", "csrf");
   }
-  const appHost = new URL(env.appUrl).host;
-  if (originHost !== appHost) {
+  // Allow the host the request was actually sent to (so the app works on any
+  // domain it is served from, e.g. a custom domain vs. the Vercel preview URL)
+  // plus the configured APP_URL host.
+  const allowed = new Set<string>();
+  const forwardedHost = req.headers.get("x-forwarded-host");
+  const hostHeader = (forwardedHost || req.headers.get("host") || "")
+    .split(",")[0]
+    .trim();
+  if (hostHeader) allowed.add(hostHeader);
+  try {
+    allowed.add(new URL(env.appUrl).host);
+  } catch {
+    // ignore invalid APP_URL
+  }
+  if (!allowed.has(originHost)) {
     throw new ApiError(403, "Cross-origin request blocked", "csrf");
   }
 }
