@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { TourCard } from "@/components/TourCard";
-import { buildMetadata } from "@/lib/seo";
+import { buildMetadata, getSeoMeta, jsonLd, breadcrumbJsonLd, absoluteUrl } from "@/lib/seo";
 import { SmartImage } from "@/components/ui";
 import { mdToHtml } from "@/lib/md";
 
@@ -24,13 +24,19 @@ export async function generateMetadata({
   const { slug } = await params;
   const destination = await loadDestination(slug).catch(() => null);
   if (!destination) return { title: "Destination not found" };
+  const meta = await getSeoMeta("DESTINATION", destination.id).catch(() => null);
   return buildMetadata({
-    title: destination.name,
+    title: meta?.title || destination.name,
     description:
+      meta?.description ||
       destination.intro ||
       destination.description ||
       `Tours, activities and experiences in ${destination.name}, Bali.`,
     path: `/destination/${destination.slug}`,
+    image: destination.heroImage || destination.image,
+    ogTitle: meta?.ogTitle,
+    ogDescription: meta?.ogDescription,
+    ogImage: meta?.ogImage,
     fallbackTitle: `${destination.name} tours`,
   });
 }
@@ -81,8 +87,35 @@ export default async function DestinationPage({
     }
   })();
 
+  const base = absoluteUrl("/");
+  const heroImg = destination.heroImage || destination.image || null;
+  const jsonLdBlocks = [
+    {
+      "@type": "TouristDestination",
+      name: destination.name,
+      description:
+        destination.intro ||
+        destination.description ||
+        `Tours, activities and experiences in ${destination.name}, Bali.`,
+      url: absoluteUrl(`/destination/${destination.slug}`),
+      ...(heroImg ? { image: absoluteUrl(heroImg, base) } : {}),
+    },
+    breadcrumbJsonLd(
+      [
+        { name: "Home", path: "/" },
+        { name: "Destinations", path: "/bali-tour-destination" },
+        { name: destination.name, path: `/destination/${destination.slug}` },
+      ],
+      base
+    ),
+  ];
+
   return (
     <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: jsonLd({ "@context": "https://schema.org", "@graph": jsonLdBlocks }) }}
+      />
       <section className="relative overflow-hidden bg-brand-900">
         {(destination.heroImage || destination.image) && (
           <div className="absolute inset-0">
@@ -130,24 +163,26 @@ export default async function DestinationPage({
         </div>
       </section>
 
-      {(destination.title || destination.description || highlightCards.length > 0) && (
+      {(destination.title || destination.description || destination.intro || highlightCards.length > 0) && (
         <section className="mx-auto max-w-7xl px-4 py-12">
-          {destination.title && (
-            <h1 className="font-display text-3xl font-bold text-slate-900 md:text-4xl">
-              {destination.title}
-            </h1>
-          )}
-          {destination.description && (
-            <div
-              className="prose-bali mt-4 max-w-3xl text-slate-700"
-              dangerouslySetInnerHTML={{ __html: mdToHtml(destination.description) }}
-            />
-          )}
-          {destination.intro && (
-            <p className="mt-4 max-w-3xl text-sm font-bold text-slate-800 md:text-base">
-              {destination.intro}
-            </p>
-          )}
+          <div className="mx-auto max-w-3xl text-center">
+            {destination.title && (
+              <h1 className="font-display text-3xl font-bold text-slate-900 md:text-4xl">
+                {destination.title}
+              </h1>
+            )}
+            {destination.description && (
+              <div
+                className="prose-bali mt-4 text-slate-700"
+                dangerouslySetInnerHTML={{ __html: mdToHtml(destination.description) }}
+              />
+            )}
+            {destination.intro && (
+              <p className="mt-4 text-sm font-bold text-slate-800 md:text-base">
+                {destination.intro}
+              </p>
+            )}
+          </div>
           {highlightCards.length > 0 && (
             <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
               {highlightCards.map((card, i) => (
