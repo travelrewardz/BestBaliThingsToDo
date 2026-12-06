@@ -147,7 +147,7 @@ export default async function CheckoutPage({
             bookingId={booking.id}
             reference={booking.reference}
             awaitingPayment={awaitingPayment}
-            access={user ? null : access}
+            access={user && user.role === "CUSTOMER" ? null : access}
           />
         </div>
 

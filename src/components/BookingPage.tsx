@@ -65,7 +65,6 @@ type Props = {
   minDate: string;
   maxDate: string;
   customer: { name: string; email: string } | null;
-  blockedReason: string | null;
   /** Values carried over from the tour page's "Book now" link. */
   initialDate?: string;
   initialAdults?: number;
@@ -166,7 +165,6 @@ export function BookingPage(props: Props) {
     minDate,
     maxDate,
     customer,
-    blockedReason,
     initialDate,
     initialAdults,
     initialChildren,
@@ -286,7 +284,6 @@ export function BookingPage(props: Props) {
     !overCapacity &&
     !underMinimum &&
     !soldOut &&
-    !blockedReason &&
     (!needsTime || Boolean(selectedOption)) &&
     (!selectedAvailability || selectedAvailability.bookable) &&
     !loading;
@@ -311,10 +308,6 @@ export function BookingPage(props: Props) {
     );
     if (missing) {
       setError(`Please answer "${missing.label}" — it is required for this option.`);
-      return;
-    }
-    if (blockedReason) {
-      setError(blockedReason);
       return;
     }
     if (!canContinue) {
@@ -757,7 +750,6 @@ export function BookingPage(props: Props) {
                 )}
               </StepCard>
 
-              {blockedReason && <Alert tone="warning">{blockedReason}</Alert>}
               {overCapacity && (
                 <Alert tone="warning">
                   This tour takes a maximum of {maxParticipants} travellers.

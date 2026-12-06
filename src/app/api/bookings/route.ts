@@ -44,26 +44,24 @@ export async function POST(req: Request) {
   return handle(req, async (req) => {
     rateLimit(`booking:${getIp(req)}`, 10, 60_000);
     const user = await resolveUserFromToken(tokenFromRequest(req));
-    if (user) {
-      if (user.role !== "CUSTOMER") {
-        throw new ApiError(403, "Only customer accounts can book tours", "forbidden");
-      }
-      if (!(await canAny(user, ["customer.booking.create"]))) {
-        throw new ApiError(403, "Missing permission", "forbidden");
-      }
+    // Only a customer account is linked to the booking. Staff accounts (admin,
+    // supplier) book through the guest flow instead of being turned away.
+    const member = user?.role === "CUSTOMER" ? user : null;
+    if (member && !(await canAny(member, ["customer.booking.create"]))) {
+      throw new ApiError(403, "Missing permission", "forbidden");
     }
     const body = await parseJson(req, schema);
 
-    // A signed-in booking always belongs to that account (data isolation);
-    // a guest supplies their own contact email.
-    if (user && body.customerEmail.trim().toLowerCase() !== user.email.toLowerCase()) {
+    // A signed-in customer's booking always belongs to that account (data
+    // isolation); everyone else supplies their own contact email.
+    if (member && body.customerEmail.trim().toLowerCase() !== member.email.toLowerCase()) {
       throw new ApiError(400, "Use the email of the signed-in account", "email_mismatch");
     }
 
     try {
       const booking = await createBooking({
         ...body,
-        userId: user?.id ?? null,
+        userId: member?.id ?? null,
       });
       return jsonOk(
         {
@@ -73,7 +71,7 @@ export async function POST(req: Request) {
           totalCents: booking.totalCents,
           currency: booking.currency,
           // Guests get a signed checkout link — they have no session to unlock it.
-          redirect: user ? `/checkout/${booking.id}` : guestCheckoutPath(booking.id),
+          redirect: member ? `/checkout/${booking.id}` : guestCheckoutPath(booking.id),
         },
         { status: 201 }
       );

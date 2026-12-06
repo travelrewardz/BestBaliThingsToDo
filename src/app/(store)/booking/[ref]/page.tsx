@@ -86,7 +86,9 @@ export default async function BookingConfirmationPage({
 
         <div className="mt-6 flex flex-wrap justify-center gap-2">
           <ButtonLink
-            href={user ? `/checkout/${booking.id}` : guestCheckoutPath(booking.id)}
+            href={
+              user?.role === "CUSTOMER" ? `/checkout/${booking.id}` : guestCheckoutPath(booking.id)
+            }
             variant="dark"
           >
             {awaitingPayment ? "Complete payment" : "View booking"}

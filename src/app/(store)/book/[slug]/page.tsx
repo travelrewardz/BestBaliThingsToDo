@@ -73,11 +73,10 @@ export default async function BookTourPage({
   const [tour, user] = await Promise.all([loadTour(slug), getSessionUser()]);
   if (!tour) notFound();
 
+  // Only a customer account is linked to the booking. Staff accounts (admin,
+  // supplier) can still book — they go through the guest flow, so the booking
+  // is never attached to a staff account.
   const customer = user?.role === "CUSTOMER" ? { name: user.name, email: user.email } : null;
-  const blockedReason =
-    user && user.role !== "CUSTOMER"
-      ? "Only customer accounts can book tours. Sign in with a customer account to continue."
-      : null;
 
   return (
     <BookingPage
@@ -124,7 +123,6 @@ export default async function BookTourPage({
       minDate={isoShift(Math.ceil(tour.bookingCutoffHours / 24))}
       maxDate={isoShift(tour.maxAdvanceDays)}
       customer={customer}
-      blockedReason={blockedReason}
       initialDate={initialDate}
       initialAdults={count(query.adults)}
       initialChildren={count(query.children)}

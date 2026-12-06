@@ -29,27 +29,25 @@ export async function POST(req: Request) {
     const booking = await prisma.booking.findUnique({ where: { id: body.bookingId } });
     if (!booking) throw new ApiError(404, "Booking not found", "not_found");
 
-    if (!user) {
-      // A guest pays through the signed link issued with their booking, and
-      // only while no account has claimed it.
+    if (user?.role === "CUSTOMER") {
+      if (!(await canAny(user, ["customer.booking.create"]))) {
+        throw new ApiError(403, "Missing permission", "forbidden");
+      }
+      if (booking.customerId !== user.id) {
+        throw new ApiError(403, "This booking belongs to another account", "forbidden");
+      }
+    } else if (user?.role === "ADMIN") {
+      if (!(await canAny(user, ["customer.booking.create"]))) {
+        throw new ApiError(403, "Missing permission", "forbidden");
+      }
+    } else {
+      // Guests — and staff who booked through the guest flow — pay through the
+      // signed link issued with the booking, only while no account has claimed it.
       if (booking.customerUserId) {
         throw new ApiError(401, "Sign in to pay for this booking", "unauthenticated");
       }
       if (!hasGuestAccess(booking.id, body.access)) {
         throw new ApiError(401, "Authentication required", "unauthenticated");
-      }
-    } else {
-      if (!(await canAny(user, ["customer.booking.create"]))) {
-        throw new ApiError(403, "Missing permission", "forbidden");
-      }
-      if (user.role === "CUSTOMER" && booking.customerId !== user.id) {
-        throw new ApiError(403, "This booking belongs to another account", "forbidden");
-      }
-      if (user.role === "SUPPLIER" && booking.supplierId !== user.supplierId) {
-        throw new ApiError(403, "This booking belongs to another supplier", "forbidden");
-      }
-      if (!["CUSTOMER", "ADMIN"].includes(user.role)) {
-        throw new ApiError(403, "Forbidden", "forbidden");
       }
     }
 

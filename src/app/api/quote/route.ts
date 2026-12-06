@@ -31,8 +31,11 @@ export async function POST(req: Request) {
   return handle(req, async (req) => {
     const body = await parseJson(req, schema);
     const sessionUser = await resolveUserFromToken(tokenFromRequest(req));
+    // Member prices (coupons, automatic promotions) are for customer accounts
+    // only; staff who book on the storefront are priced as guests.
+    const memberId = sessionUser?.role === "CUSTOMER" ? sessionUser.id : null;
     try {
-      const quote = await quoteBooking({ ...body, userId: sessionUser?.id ?? null });
+      const quote = await quoteBooking({ ...body, userId: memberId });
       return jsonOk({
         quote,
         display: {
