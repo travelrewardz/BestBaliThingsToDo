@@ -10,6 +10,19 @@ export const destinationSchema = z.object({
   region: z.string().trim().max(80).optional(),
   description: z.string().trim().max(2000).optional(),
   intro: z.string().trim().max(4000).optional(),
+  ctaText: z.string().trim().max(200).optional(),
+  ctaDescription: z.string().trim().max(2000).optional(),
+  title: z.string().trim().max(200).optional(),
+  highlights: z
+    .array(
+      z.object({
+        title: z.string().trim().min(1).max(120),
+        description: z.string().trim().max(1000).optional().default(""),
+      })
+    )
+    .max(4)
+    .optional()
+    .default([]),
   heroImage: z.string().trim().max(500).optional(),
   image: z.string().trim().max(500).optional(),
   sortOrder: z.number().int().min(0).max(9999).default(0),
@@ -43,6 +56,10 @@ export async function POST(req: Request) {
         region: orNull(body.region),
         description: orNull(body.description),
         intro: orNull(body.intro),
+        ctaText: orNull(body.ctaText),
+        ctaDescription: orNull(body.ctaDescription),
+        title: orNull(body.title),
+        highlights: JSON.stringify(body.highlights ?? []),
         heroImage: orNull(body.heroImage),
         image: orNull(body.image),
         sortOrder: body.sortOrder,

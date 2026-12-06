@@ -11,6 +11,10 @@ export type DestinationValues = {
   region: string;
   description: string;
   intro: string;
+  ctaText: string;
+  ctaDescription: string;
+  title: string;
+  highlights: { title: string; description: string }[];
   heroImage: string;
   image: string;
   sortOrder: string;
@@ -28,6 +32,11 @@ export function DestinationForm({
 }) {
   const router = useRouter();
   const [v, setV] = useState(initial);
+  const [cards, setCards] = useState<{ title: string; description: string }[]>(() => {
+    const base = (initial.highlights || []).slice(0, 4);
+    while (base.length < 4) base.push({ title: "", description: "" });
+    return base;
+  });
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
@@ -55,6 +64,12 @@ export function DestinationForm({
           region: v.region || undefined,
           description: v.description || undefined,
           intro: v.intro || undefined,
+          ctaText: v.ctaText || undefined,
+          ctaDescription: v.ctaDescription || undefined,
+          title: v.title || undefined,
+          highlights: cards
+            .map((c) => ({ title: c.title.trim(), description: c.description.trim() }))
+            .filter((c) => c.title),
           heroImage: v.heroImage || undefined,
           image: v.image || undefined,
           sortOrder: Number(v.sortOrder) || 0,
@@ -122,6 +137,53 @@ export function DestinationForm({
         <Field label="SEO intro" htmlFor="intro" className="sm:col-span-2" hint="Unique copy for the destination landing page.">
           <Textarea id="intro" value={v.intro} onChange={set("intro")} maxLength={4000} className="min-h-32" />
         </Field>
+        <Field label="CTA" htmlFor="ctaText" className="sm:col-span-2" hint="Call-to-action shown in the hero section (e.g. Book now).">
+          <Input id="ctaText" value={v.ctaText} onChange={set("ctaText")} maxLength={200} />
+        </Field>
+        <Field label="CTA description" htmlFor="ctaDescription" className="sm:col-span-2" hint="Supporting text shown under the CTA in the hero section.">
+          <Textarea id="ctaDescription" value={v.ctaDescription} onChange={set("ctaDescription")} maxLength={2000} />
+        </Field>
+        <Field label="Body title (H1)" htmlFor="title" className="sm:col-span-2" hint="Rich title shown in the body. Falls back to the destination name.">
+          <Input id="title" value={v.title} onChange={set("title")} maxLength={200} />
+        </Field>
+
+        <div className="sm:col-span-2">
+          <p className="mb-2 text-sm font-semibold text-slate-700">Highlights (up to 4 hero cards)</p>
+          <div className="grid gap-4 sm:grid-cols-2">
+            {cards.map((card, idx) => (
+              <div key={idx} className="rounded-xl border border-slate-200 bg-slate-50 p-3">
+                <p className="mb-2 text-xs font-bold uppercase tracking-wide text-slate-500">Card {idx + 1}</p>
+                <Field label="Title" htmlFor={`highlight-title-${idx}`}>
+                  <Input
+                    id={`highlight-title-${idx}`}
+                    value={card.title}
+                    onChange={(e) => {
+                      const next = [...cards];
+                      next[idx] = { ...next[idx], title: e.target.value };
+                      setCards(next);
+                      setSaved(false);
+                    }}
+                    maxLength={120}
+                  />
+                </Field>
+                <Field label="Description" htmlFor={`highlight-desc-${idx}`} className="mt-2">
+                  <Textarea
+                    id={`highlight-desc-${idx}`}
+                    value={card.description}
+                    onChange={(e) => {
+                      const next = [...cards];
+                      next[idx] = { ...next[idx], description: e.target.value };
+                      setCards(next);
+                      setSaved(false);
+                    }}
+                    maxLength={1000}
+                  />
+                </Field>
+              </div>
+            ))}
+          </div>
+        </div>
+
         <label className="flex items-center gap-2 text-sm font-semibold text-slate-700 sm:col-span-2">
           <input type="checkbox" checked={v.active} onChange={set("active")} />
           Active (visible on the site)

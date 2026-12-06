@@ -27,6 +27,20 @@ export default async function EditDestinationPage({ params }: { params: Promise<
           region: d.region ?? "",
           description: d.description ?? "",
           intro: d.intro ?? "",
+          ctaText: d.ctaText ?? "",
+          ctaDescription: d.ctaDescription ?? "",
+          title: d.title ?? "",
+          highlights: (() => {
+            try {
+              const arr = JSON.parse(d.highlights ?? "[]");
+              if (!Array.isArray(arr)) return [];
+              return arr
+                .map((x: unknown) => ({ title: String((x as { title?: unknown })?.title ?? ""), description: String((x as { description?: unknown })?.description ?? "") }))
+                .filter((x) => x.title);
+            } catch {
+              return [];
+            }
+          })(),
           heroImage: d.heroImage ?? "",
           image: d.image ?? "",
           sortOrder: String(d.sortOrder),

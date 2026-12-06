@@ -220,6 +220,11 @@ model Destination {
   region        String? // e.g. "Ubud", "South Bali"
   description   String?
   intro         String? // unique SEO copy for /destination/<slug> landing page
+  // Hero/body content managed from Admin > Destinations
+  ctaText       String?
+  ctaDescription String?
+  title         String? // rich H1 shown in the body (falls back to name)
+  highlights    String  @default("[]") // JSON array of {title, description}
   heroImage     String?
   image         String?
   lat           Float?

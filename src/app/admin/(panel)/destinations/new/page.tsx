@@ -14,7 +14,7 @@ export default function NewDestinationPage() {
       <PageHeader title="New destination" subtitle="Add a place travelers can browse." />
       <DestinationForm
         mode="create"
-        initial={{ name: "", slug: "", region: "", description: "", intro: "", heroImage: "", image: "", sortOrder: "0", active: true }}
+        initial={{ name: "", slug: "", region: "", description: "", intro: "", ctaText: "", ctaDescription: "", title: "", highlights: [], heroImage: "", image: "", sortOrder: "0", active: true }}
       />
     </>
   );

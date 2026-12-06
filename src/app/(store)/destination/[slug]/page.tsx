@@ -4,13 +4,14 @@ import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { TourCard } from "@/components/TourCard";
 import { buildMetadata } from "@/lib/seo";
+import { mdToHtml } from "@/lib/md";
 
 export const dynamic = "force-dynamic";
 
 async function loadDestination(slug: string) {
   return prisma.destination.findFirst({
     where: { slug, active: true },
-    select: { id: true, name: true, slug: true, region: true, description: true, intro: true },
+    select: { id: true, name: true, slug: true, region: true, description: true, intro: true, ctaText: true, ctaDescription: true, title: true, highlights: true, heroImage: true, image: true },
   });
 }
 
@@ -67,6 +68,18 @@ export default async function DestinationPage({
     }),
   ]);
 
+  const highlightCards = (() => {
+    try {
+      const arr = JSON.parse(destination.highlights ?? "[]");
+      if (!Array.isArray(arr)) return [];
+      return arr
+        .map((x: unknown) => ({ title: String((x as { title?: unknown })?.title ?? ""), description: String((x as { description?: unknown })?.description ?? "") }))
+        .filter((x) => x.title);
+    } catch {
+      return [];
+    }
+  })();
+
   return (
     <>
       <section className="bg-brand-900">
@@ -86,13 +99,56 @@ export default async function DestinationPage({
               {destination.intro || destination.description}
             </p>
           )}
+          {destination.ctaDescription && (
+            <p className="mt-3 max-w-2xl text-sm text-brand-100 md:text-base">
+              {destination.ctaDescription}
+            </p>
+          )}
+          {destination.ctaText && (
+            <div className="mt-5">
+              <a
+                href="#experiences"
+                className="inline-flex items-center justify-center rounded-xl bg-sunset-500 px-6 py-3 text-sm font-bold text-white shadow-sm transition-colors hover:bg-sunset-600"
+              >
+                {destination.ctaText}
+              </a>
+            </div>
+          )}
           <p className="mt-3 text-xs font-bold uppercase tracking-widest text-sunset-300">
             {tours.length} {tours.length === 1 ? "experience" : "experiences"} available
           </p>
         </div>
       </section>
 
-      <section className="mx-auto max-w-7xl px-4 py-12">
+      {(destination.title || destination.description || highlightCards.length > 0) && (
+        <section className="mx-auto max-w-7xl px-4 py-12">
+          {destination.title && (
+            <h1 className="font-display text-3xl font-bold text-slate-900 md:text-4xl">
+              {destination.title}
+            </h1>
+          )}
+          {destination.description && (
+            <div
+              className="prose-bali mt-4 max-w-3xl text-slate-700"
+              dangerouslySetInnerHTML={{ __html: mdToHtml(destination.description) }}
+            />
+          )}
+          {highlightCards.length > 0 && (
+            <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+              {highlightCards.map((card, i) => (
+                <div key={i} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+                  <h3 className="font-display text-lg font-bold text-slate-900">{card.title}</h3>
+                  {card.description && (
+                    <p className="mt-2 text-sm text-slate-600">{card.description}</p>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
+
+      <section id="experiences" className="mx-auto max-w-7xl px-4 py-12">
         {tours.length > 0 ? (
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
             {tours.map((t, i) => (
