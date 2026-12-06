@@ -46,7 +46,13 @@ type Props = {
   status?: string;
   adminNote?: string | null;
   initial: TransferFormValues;
-  destinations: { id: string; name: string; region?: string | null }[];
+  destinations: {
+    id: string;
+    name: string;
+    region?: string | null;
+    isGroup?: boolean;
+    parentId?: string | null;
+  }[];
 };
 
 const emptyTier = (): TransferTierRow => ({
@@ -82,6 +88,35 @@ export function SupplierTransferForm({ mode, transferId, status, adminNote, init
     mode === "create" ||
     !status ||
     ["DRAFT", "CHANGES_REQUESTED", "REJECTED"].includes(status);
+
+  // Root destinations are group headings in the transfer form, not ride stops:
+  // their sub-destinations are listed under them as an <optgroup>.
+  const destinationOptions = (placeholder: string) => {
+    const groups = destinations.filter((d) => d.isGroup);
+    const childrenOf = (id: string) => destinations.filter((d) => !d.isGroup && d.parentId === id);
+    const groupedChildIds = new Set(groups.flatMap((g) => childrenOf(g.id).map((c) => c.id)));
+    const option = (d: { id: string; name: string; region?: string | null }) => (
+      <option key={d.id} value={d.id}>
+        {d.name}
+        {d.region ? ` (${d.region})` : ""}
+      </option>
+    );
+    return (
+      <>
+        <option value="">{placeholder}</option>
+        {destinations.filter((d) => !d.isGroup && !groupedChildIds.has(d.id)).map(option)}
+        {groups.map((group) => {
+          const children = childrenOf(group.id);
+          if (children.length === 0) return null;
+          return (
+            <optgroup key={group.id} label={group.name}>
+              {children.map(option)}
+            </optgroup>
+          );
+        })}
+      </>
+    );
+  };
 
   const removeRoute = (index: number) =>
     setForm((f) => ({ ...f, routes: f.routes.filter((_, i) => i !== index) }));
@@ -452,22 +487,12 @@ export function SupplierTransferForm({ mode, transferId, status, adminNote, init
               <div className="grid gap-4 sm:grid-cols-2">
                 <Field label="Pick-up destination" required>
                   <Select value={draftRoute.fromDestinationId} onChange={(e) => setDraft({ fromDestinationId: e.target.value })}>
-                    <option value="">Select pick-up…</option>
-                    {destinations.map((d) => (
-                      <option key={d.id} value={d.id}>
-                        {d.name}{d.region ? ` (${d.region})` : ""}
-                      </option>
-                    ))}
+                    {destinationOptions("Select pick-up…")}
                   </Select>
                 </Field>
                 <Field label="Drop-off destination" required>
                   <Select value={draftRoute.toDestinationId} onChange={(e) => setDraft({ toDestinationId: e.target.value })}>
-                    <option value="">Select drop-off…</option>
-                    {destinations.map((d) => (
-                      <option key={d.id} value={d.id}>
-                        {d.name}{d.region ? ` (${d.region})` : ""}
-                      </option>
-                    ))}
+                    {destinationOptions("Select drop-off…")}
                   </Select>
                 </Field>
                 <Field label="Depart Point">

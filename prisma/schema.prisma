@@ -227,6 +227,12 @@ model Destination {
   highlights    String  @default("[]") // JSON array of {title, description}
   heroImage     String?
   image         String?
+  // Root group: a name-only destination used to group sub-destinations in the
+  // supplier transfer form. Hidden from the public destination pages.
+  isGroup       Boolean   @default(false)
+  parentId      String?
+  parent        Destination?  @relation("DestinationTree", fields: [parentId], references: [id], onDelete: SetNull)
+  children      Destination[] @relation("DestinationTree")
   lat           Float?
   lng           Float?
   sortOrder     Int       @default(0)
@@ -237,6 +243,7 @@ model Destination {
   transfersTo   Product[] @relation("TransferTo")
 
   @@index([active])
+  @@index([parentId])
 }
 
 model Product {

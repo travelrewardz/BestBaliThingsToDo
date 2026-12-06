@@ -1,7 +1,7 @@
 import { handle, jsonOk, ApiError, parseJson, requireApiUser } from "@/lib/api";
 import { prisma } from "@/lib/prisma";
 import { audit } from "@/lib/audit";
-import { destinationSchema, uniqueDestinationSlug } from "../route";
+import { destinationSchema, resolveDestinationParent, uniqueDestinationSlug } from "../route";
 
 const orNull = (v: string | undefined) => (v ? v : null);
 
@@ -33,6 +33,8 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
         highlights: JSON.stringify(body.highlights ?? []),
         heroImage: orNull(body.heroImage),
         image: orNull(body.image),
+        isGroup: body.isGroup,
+        parentId: body.isGroup ? null : await resolveDestinationParent(body.parentId, id),
         sortOrder: body.sortOrder,
         active: body.active,
       },
@@ -60,9 +62,19 @@ export async function DELETE(req: Request, ctx: { params: Promise<{ id: string }
     const existing = await prisma.destination.findUnique({ where: { id }, select: { id: true, name: true } });
     if (!existing) throw new ApiError(404, "Destination not found", "not_found");
 
-    const tours = await prisma.product.count({ where: { destinationId: id } });
+    const [tours, children] = await Promise.all([
+      prisma.product.count({ where: { destinationId: id } }),
+      prisma.destination.count({ where: { parentId: id } }),
+    ]);
     if (tours > 0) {
       throw new ApiError(409, `This destination is used by ${tours} tour(s). Deactivate it instead.`, "in_use");
+    }
+    if (children > 0) {
+      throw new ApiError(
+        409,
+        `This root destination groups ${children} sub-destination(s). Move them under another root before deleting it.`,
+        "in_use"
+      );
     }
 
     await prisma.destination.delete({ where: { id } });

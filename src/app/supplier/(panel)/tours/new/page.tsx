@@ -62,7 +62,7 @@ export default async function NewSupplierTourPage() {
       select: { id: true, name: true },
     }),
     prisma.destination.findMany({
-      where: { active: true },
+      where: { active: true, isGroup: false },
       orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
       select: { id: true, name: true, region: true },
     }),

@@ -12,6 +12,12 @@ export default async function EditDestinationPage({ params }: { params: Promise<
   const d = await prisma.destination.findUnique({ where: { id } });
   if (!d) notFound();
 
+  const parents = await prisma.destination.findMany({
+    where: { isGroup: true, id: { not: d.id } },
+    orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
+    select: { id: true, name: true },
+  });
+
   return (
     <>
       <Link href="/admin/destinations" className="text-sm font-semibold text-brand-700 hover:underline">
@@ -21,6 +27,7 @@ export default async function EditDestinationPage({ params }: { params: Promise<
       <DestinationForm
         mode="edit"
         destinationId={d.id}
+        parents={parents}
         initial={{
           name: d.name,
           slug: d.slug,
@@ -43,6 +50,8 @@ export default async function EditDestinationPage({ params }: { params: Promise<
           })(),
           heroImage: d.heroImage ?? "",
           image: d.image ?? "",
+          isGroup: d.isGroup,
+          parentId: d.parentId ?? "",
           sortOrder: String(d.sortOrder),
           active: d.active,
         }}

@@ -8,6 +8,7 @@ import { ActionButton } from "@/components/admin/ActionButton";
 export const metadata: Metadata = { title: "Destinations" };
 
 type DestRow = Awaited<ReturnType<typeof load>>["destinations"][number];
+type DestListRow = DestRow & { depth: number };
 type CatRow = Awaited<ReturnType<typeof load>>["categories"][number];
 
 async function load() {
@@ -21,8 +22,14 @@ async function load() {
         region: true,
         description: true,
         intro: true,
+        ctaText: true,
+        ctaDescription: true,
+        title: true,
+        highlights: true,
         heroImage: true,
         image: true,
+        isGroup: true,
+        parentId: true,
         sortOrder: true,
         active: true,
         _count: { select: { products: true } },
@@ -69,8 +76,21 @@ const toggleBody = (d: DestRow, active: boolean) => ({
   region: d.region ?? undefined,
   description: d.description ?? undefined,
   intro: d.intro ?? undefined,
+  ctaText: d.ctaText ?? undefined,
+  ctaDescription: d.ctaDescription ?? undefined,
+  title: d.title ?? undefined,
+  highlights: (() => {
+    try {
+      const arr = JSON.parse(d.highlights ?? "[]");
+      return Array.isArray(arr) ? arr : [];
+    } catch {
+      return [];
+    }
+  })(),
   heroImage: d.heroImage ?? undefined,
   image: d.image ?? undefined,
+  isGroup: d.isGroup,
+  parentId: d.parentId ?? undefined,
   sortOrder: d.sortOrder,
   active,
 });
@@ -89,19 +109,43 @@ const catToggleBody = (c: CatRow, active: boolean) => ({
 export default async function AdminDestinationsPage() {
   const { destinations, categories } = await load();
 
-  const columns: Column<DestRow>[] = [
+  // Root groups first, each followed by its sub-destinations, then top-level
+  // destinations. The list mirrors the hierarchy used in the transfer form.
+  const groupIds = new Set(destinations.filter((d) => d.isGroup).map((d) => d.id));
+  const rows: DestListRow[] = [];
+  for (const group of destinations.filter((d) => d.isGroup)) {
+    rows.push({ ...group, depth: 0 });
+    for (const child of destinations.filter((d) => d.parentId === group.id && !d.isGroup)) {
+      rows.push({ ...child, depth: 1 });
+    }
+  }
+  for (const d of destinations) {
+    if (d.isGroup) continue;
+    if (d.parentId && groupIds.has(d.parentId)) continue;
+    rows.push({ ...d, depth: 0 });
+  }
+
+  const columns: Column<DestListRow>[] = [
     {
       key: "name",
       header: "Destination",
       render: (d) => (
-        <span className="min-w-0">
-          <span className="block font-semibold text-slate-900">{d.name}</span>
+        <span className="min-w-0" style={{ paddingLeft: d.depth * 20 }}>
+          <span className="flex flex-wrap items-center gap-2 font-semibold text-slate-900">
+            {d.depth > 0 && <span className="text-slate-300">↳</span>}
+            {d.name}
+            {d.isGroup && (
+              <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-slate-500">
+                Root group
+              </span>
+            )}
+          </span>
           <span className="block font-mono text-xs text-slate-400">/{d.slug}</span>
         </span>
       ),
     },
     { key: "region", header: "Region", render: (d) => <span className="text-slate-600">{d.region || "—"}</span> },
-    { key: "tours", header: "Tours", render: (d) => <span className="font-semibold text-slate-800">{d._count.products}</span> },
+    { key: "tours", header: "Tours", render: (d) => <span className="font-semibold text-slate-800">{d.isGroup ? "—" : d._count.products}</span> },
     { key: "order", header: "Order", render: (d) => <span className="text-slate-600">{d.sortOrder}</span> },
     {
       key: "status",
@@ -123,7 +167,7 @@ export default async function AdminDestinationsPage() {
             body={toggleBody(d, !d.active)}
             label={d.active ? "Deactivate" : "Activate"}
           />
-          {d._count.products === 0 && (
+          {!d.isGroup && d._count.products === 0 && (
             <ActionButton
               endpoint={`/api/admin/destinations/${d.id}`}
               method="DELETE"
@@ -150,7 +194,7 @@ export default async function AdminDestinationsPage() {
         }
       />
 
-      <DataTable columns={columns} rows={destinations} rowKey={(d) => d.id} emptyTitle="No destinations yet" emptyMessage="Create your first destination." />
+      <DataTable columns={columns} rows={rows} rowKey={(d) => d.id} emptyTitle="No destinations yet" emptyMessage="Create your first destination." />
 
       <section className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">

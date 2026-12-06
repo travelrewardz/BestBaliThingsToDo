@@ -16,7 +16,7 @@ export const metadata: Metadata = buildMetadata({
 
 export default async function BaliTourDestinationPage() {
   const destinations = await prisma.destination.findMany({
-    where: { active: true },
+    where: { active: true, isGroup: false },
     orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
     select: {
       id: true,

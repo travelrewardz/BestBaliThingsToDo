@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 
 async function loadDestination(slug: string) {
   return prisma.destination.findFirst({
-    where: { slug, active: true },
+    where: { slug, active: true, isGroup: false },
     select: { id: true, name: true, slug: true, region: true, description: true, intro: true, ctaText: true, ctaDescription: true, title: true, highlights: true, heroImage: true, image: true },
   });
 }
@@ -68,7 +68,7 @@ export default async function DestinationPage({
       },
     }),
     prisma.destination.findMany({
-      where: { active: true, id: { not: destination.id } },
+      where: { active: true, isGroup: false, id: { not: destination.id } },
       orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
       select: { name: true, slug: true },
       take: 12,
