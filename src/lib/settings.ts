@@ -55,7 +55,7 @@ export const DEFAULT_SETTINGS: Array<{
   type: string;
 }> = [
   { key: "site_name", value: "Bali Things To Do", group: "general", label: "Site name", type: "text" },
-  { key: "contact_email", value: "hello@balithingstodo.net", group: "contact", label: "Contact email", type: "text" },
+  { key: "contact_email", value: "support@balithingstodo.net", group: "contact", label: "Contact email", type: "text" },
   { key: "contact_phone", value: "+62 812 3456 7890", group: "contact", label: "Contact phone", type: "text" },
   { key: "contact_whatsapp", value: "+6281234567890", group: "contact", label: "WhatsApp number", type: "text" },
   { key: "contact_address", value: "Jl. Raya Ubud, Bali, Indonesia", group: "contact", label: "Address", type: "text" },

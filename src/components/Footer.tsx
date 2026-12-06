@@ -21,10 +21,9 @@ async function footerMenus() {
 }
 
 export async function Footer() {
-  const [links, email, phone, whatsapp] = await Promise.all([
+  const [links, email, whatsapp] = await Promise.all([
     footerMenus(),
-    getSetting("contact_email", "hello@balithingstodo.net"),
-    getSetting("contact_phone", "+62 812 3456 7890"),
+    getSetting("contact_email", "support@balithingstodo.net"),
     getSetting("contact_whatsapp", "+6281234567890"),
   ]);
 
@@ -81,9 +80,7 @@ export async function Footer() {
           <p className="mb-3 text-sm font-bold uppercase tracking-wider text-sunset-400">Contact</p>
           <ul className="space-y-2 text-sm">
             <li>✉️ {email}</li>
-            <li>📞 {phone}</li>
-            <li>💬 WhatsApp: {whatsapp}</li>
-            <li>📍 Ubud, Bali, Indonesia</li>
+            <li>📍 Bali, Indonesia</li>
           </ul>
           <div className="mt-4 flex flex-wrap gap-2 text-xs font-semibold">
             {["Secure booking", "Free cancellation", "Instant confirmation", "Local experts"].map((t) => (
