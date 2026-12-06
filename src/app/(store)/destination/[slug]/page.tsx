@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { TourCard } from "@/components/TourCard";
 import { buildMetadata } from "@/lib/seo";
+import { SmartImage } from "@/components/ui";
 import { mdToHtml } from "@/lib/md";
 
 export const dynamic = "force-dynamic";
@@ -82,8 +83,22 @@ export default async function DestinationPage({
 
   return (
     <>
-      <section className="bg-brand-900">
-        <div className="mx-auto max-w-7xl px-4 py-12">
+      <section className="relative overflow-hidden bg-brand-900">
+        {(destination.heroImage || destination.image) && (
+          <div className="absolute inset-0">
+            <SmartImage
+              src={destination.heroImage || destination.image || ""}
+              alt={destination.name}
+              fill
+              priority
+              sizes="100vw"
+              className="object-cover"
+            />
+            <div className="absolute inset-0 bg-gradient-to-r from-brand-900 via-brand-900/80 to-brand-900/25" />
+            <div className="absolute inset-0 bg-gradient-to-t from-brand-900/70 via-transparent to-brand-900/40" />
+          </div>
+        )}
+        <div className="relative mx-auto max-w-7xl px-4 py-12">
           <nav className="text-xs font-semibold text-brand-200" aria-label="Breadcrumb">
             <Link href="/" className="hover:text-white">
               Home
@@ -94,11 +109,6 @@ export default async function DestinationPage({
           <h1 className="mt-3 font-display text-3xl font-bold text-white md:text-4xl">
             {destination.region ? `📍 ${destination.name}` : destination.name}
           </h1>
-          {(destination.intro || destination.description) && (
-            <p className="mt-3 max-w-2xl text-sm text-brand-100 md:text-base">
-              {destination.intro || destination.description}
-            </p>
-          )}
           {destination.ctaDescription && (
             <p className="mt-3 max-w-2xl text-sm text-brand-100 md:text-base">
               {destination.ctaDescription}
@@ -108,7 +118,7 @@ export default async function DestinationPage({
             <div className="mt-5">
               <a
                 href="#experiences"
-                className="inline-flex items-center justify-center rounded-xl bg-sunset-500 px-6 py-3 text-sm font-bold text-white shadow-sm transition-colors hover:bg-sunset-600"
+                className="inline-flex items-center justify-center rounded-xl bg-sunset-500 px-6 py-3 text-sm font-bold text-white shadow-sm transition-colors hover:bg-sunset-600 font-display"
               >
                 {destination.ctaText}
               </a>
@@ -132,6 +142,11 @@ export default async function DestinationPage({
               className="prose-bali mt-4 max-w-3xl text-slate-700"
               dangerouslySetInnerHTML={{ __html: mdToHtml(destination.description) }}
             />
+          )}
+          {destination.intro && (
+            <p className="mt-4 max-w-3xl text-sm font-bold text-slate-800 md:text-base">
+              {destination.intro}
+            </p>
           )}
           {highlightCards.length > 0 && (
             <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
