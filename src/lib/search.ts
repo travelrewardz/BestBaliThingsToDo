@@ -190,11 +190,13 @@ export async function searchProducts(input: SearchInput) {
 /** Popular / related listings used across the storefront. */
 export async function popularProducts(
   limit = 8,
-  opts?: { category?: string; destination?: string; exclude?: string; tripLength?: "DAY" | "MULTIDAY" }
+  opts?: { category?: string; destination?: string; exclude?: string; tripLength?: "DAY" | "MULTIDAY"; includeTransfers?: boolean }
 ) {
   return prisma.product.findMany({
     where: {
       status: "PUBLISHED",
+      // Transfers are sold on /bali-transfer-services, not in tour collections.
+      ...(opts?.includeTransfers ? {} : { serviceKind: { not: "TRANSFER" } }),
       ...(opts?.tripLength ? { tripLength: opts.tripLength } : {}),
       ...(opts?.category ? { category: { slug: opts.category } } : {}),
       ...(opts?.destination ? { destination: { slug: opts.destination } } : {}),

@@ -102,6 +102,33 @@ export default async function HomePage() {
     ]);
   void stats;
 
+  // Boat (fast-boat) transfers and other transfer services, sold on
+  // /bali-transfer-services but surfaced here for discovery.
+  const boatTransfers = await prisma.product.findMany({
+    where: { status: "PUBLISHED", serviceKind: "TRANSFER", transferType: "BOAT" },
+    orderBy: [{ bookingCount: "desc" }, { ratingAvg: "desc" }],
+    take: 8,
+    include: {
+      destination: true,
+      category: true,
+      supplier: { select: { companyName: true } },
+      media: { orderBy: [{ isPrimary: "desc" }, { sortOrder: "asc" }] },
+      options: { include: { tiers: { orderBy: { sortOrder: "asc" } } } },
+    },
+  });
+  const transferServices = await prisma.product.findMany({
+    where: { status: "PUBLISHED", serviceKind: "TRANSFER", transferType: { not: "BOAT" } },
+    orderBy: [{ bookingCount: "desc" }, { ratingAvg: "desc" }],
+    take: 8,
+    include: {
+      destination: true,
+      category: true,
+      supplier: { select: { companyName: true } },
+      media: { orderBy: [{ isPrimary: "desc" }, { sortOrder: "asc" }] },
+      options: { include: { tiers: { orderBy: { sortOrder: "asc" } } } },
+    },
+  });
+
   const destinationTiles: DestinationTile[] = destinations.length
     ? destinations.map((d) => ({ id: d.id, name: d.name, slug: d.slug, heroImage: d.heroImage }))
     : DESTINATIONS.map((d) => ({ id: d.slug, name: d.name, slug: d.slug, emoji: d.emoji }));
@@ -291,6 +318,73 @@ export default async function HomePage() {
         blurb="24 hours or longer — island hops, sunrise treks and overnight journeys across Bali."
         href="/bali-package-tours"
         tours={multidayTours}
+      />
+
+      {/* ---------- Booking benefit hero banner ---------- */}
+      <section className="mx-auto max-w-7xl px-4 py-12">
+        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-brand-900 via-brand-800 to-sunset-700 p-8 text-white shadow-xl md:p-12">
+          <div className="absolute -right-16 -top-16 h-64 w-64 rounded-full bg-sunset-400/20 blur-3xl" />
+          <div className="absolute -bottom-20 -left-10 h-72 w-72 rounded-full bg-brand-400/20 blur-3xl" />
+          <div className="relative grid gap-8 md:grid-cols-2 md:items-center">
+            <div>
+              <span className="inline-flex rounded-full bg-white/15 px-3 py-1 text-xs font-bold uppercase tracking-widest text-sunset-200">
+                Book your way
+              </span>
+              <h2 className="mt-3 font-display text-3xl font-bold leading-tight md:text-4xl">
+                Travel as a guest, or unlock member perks
+              </h2>
+              <p className="mt-3 max-w-xl text-sm text-brand-100 md:text-base">
+                No account needed to book — check out in minutes. Sign in to save favorites,
+                track bookings, grab member-only deals and earn rewards on every trip.
+              </p>
+              <div className="mt-6 flex flex-wrap gap-3">
+                <ButtonLink href="/search" variant="primary" size="md">
+                  Browse experiences →
+                </ButtonLink>
+                <ButtonLink href="/login" variant="outline" size="md" className="border-white/40 text-white hover:bg-white/10">
+                  Sign in / Create account
+                </ButtonLink>
+              </div>
+            </div>
+            <ul className="grid gap-3 sm:grid-cols-2">
+              {[
+                { emoji: "⚡", title: "Instant confirmation", text: "Get your voucher in seconds" },
+                { emoji: "🎁", title: "Member deals", text: "Exclusive discounts for signed-in users" },
+                { emoji: "❤️", title: "Save favorites", text: "Wishlist tours for later" },
+                { emoji: "🔄", title: "Free cancellation", text: "On most experiences" },
+                { emoji: "💬", title: "24/7 support", text: "Real humans on WhatsApp" },
+                { emoji: "🏆", title: "Earn rewards", text: "Points on every booking" },
+              ].map((b) => (
+                <li
+                  key={b.title}
+                  className="flex items-start gap-3 rounded-2xl bg-white/10 p-4 ring-1 ring-white/15 backdrop-blur"
+                >
+                  <span className="text-2xl">{b.emoji}</span>
+                  <span>
+                    <span className="block text-sm font-bold">{b.title}</span>
+                    <span className="block text-xs text-brand-200">{b.text}</span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      {/* ---------- Boat transfers ---------- */}
+      <TourSection
+        title="Boat Transfers"
+        blurb="Fast boats between Bali, Nusa Penida, Gili and Lombok — book your seat in advance."
+        href="/bali-transfer-services"
+        tours={boatTransfers as Awaited<ReturnType<typeof popularProducts>>}
+      />
+
+      {/* ---------- Transfer services ---------- */}
+      <TourSection
+        title="Transfer Services"
+        blurb="Airport taxis, private cars and shared shuttles across Bali — fixed prices, instant confirmation."
+        href="/bali-transfer-services"
+        tours={transferServices as Awaited<ReturnType<typeof popularProducts>>}
       />
 
       {/* ---------- Destinations ---------- */}
