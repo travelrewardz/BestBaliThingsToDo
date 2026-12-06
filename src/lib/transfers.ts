@@ -16,15 +16,15 @@ export async function resolveTransferDestinations(
   const ids = [...new Set(routes.flatMap((r) => [r.fromDestinationId, r.toDestinationId]))];
   const rows = await prisma.destination.findMany({
     where: { id: { in: ids } },
-    select: { id: true, name: true, isGroup: true },
+    select: { id: true, name: true, _count: { select: { children: true } } },
   });
   const map = new Map(rows.map((r) => [r.id, r.name]));
   for (const id of ids) {
     if (!map.has(id)) throw new ApiError(400, "Unknown destination", "validation");
   }
-  const group = rows.find((r) => r.isGroup);
-  if (group) {
-    throw new ApiError(400, `"${group.name}" is a root group — pick one of its sub-destinations instead.`, "validation");
+  const main = rows.find((r) => r._count.children > 0);
+  if (main) {
+    throw new ApiError(400, `"${main.name}" is a main destination — pick one of its sub destinations instead.`, "validation");
   }
   return map;
 }

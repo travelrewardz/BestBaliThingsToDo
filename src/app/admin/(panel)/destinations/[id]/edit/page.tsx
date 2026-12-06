@@ -12,11 +12,14 @@ export default async function EditDestinationPage({ params }: { params: Promise<
   const d = await prisma.destination.findUnique({ where: { id } });
   if (!d) notFound();
 
-  const parents = await prisma.destination.findMany({
-    where: { isGroup: true, id: { not: d.id } },
-    orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
-    select: { id: true, name: true },
-  });
+  const [parents, children] = await Promise.all([
+    prisma.destination.findMany({
+      where: { parentId: null, id: { not: d.id } },
+      orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
+      select: { id: true, name: true },
+    }),
+    prisma.destination.count({ where: { parentId: d.id } }),
+  ]);
 
   return (
     <>
@@ -28,6 +31,7 @@ export default async function EditDestinationPage({ params }: { params: Promise<
         mode="edit"
         destinationId={d.id}
         parents={parents}
+        hasChildren={children > 0}
         initial={{
           name: d.name,
           slug: d.slug,
@@ -50,7 +54,6 @@ export default async function EditDestinationPage({ params }: { params: Promise<
           })(),
           heroImage: d.heroImage ?? "",
           image: d.image ?? "",
-          isGroup: d.isGroup,
           parentId: d.parentId ?? "",
           sortOrder: String(d.sortOrder),
           active: d.active,

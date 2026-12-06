@@ -50,7 +50,6 @@ type Props = {
     id: string;
     name: string;
     region?: string | null;
-    isGroup?: boolean;
     parentId?: string | null;
   }[];
 };
@@ -89,12 +88,15 @@ export function SupplierTransferForm({ mode, transferId, status, adminNote, init
     !status ||
     ["DRAFT", "CHANGES_REQUESTED", "REJECTED"].includes(status);
 
-  // Root destinations are group headings in the transfer form, not ride stops:
-  // their sub-destinations are listed under them as an <optgroup>.
+  // Sub destinations are listed under their main destination as an <optgroup>,
+  // so a transfer route is always picked between actual places. A destination
+  // without sub destinations stays a plain, selectable option.
   const destinationOptions = (placeholder: string) => {
-    const groups = destinations.filter((d) => d.isGroup);
-    const childrenOf = (id: string) => destinations.filter((d) => !d.isGroup && d.parentId === id);
-    const groupedChildIds = new Set(groups.flatMap((g) => childrenOf(g.id).map((c) => c.id)));
+    const mainIds = new Set(
+      destinations.map((d) => d.parentId).filter((id): id is string => Boolean(id))
+    );
+    const mains = destinations.filter((d) => mainIds.has(d.id));
+    const childrenOf = (id: string) => destinations.filter((d) => d.parentId === id);
     const option = (d: { id: string; name: string; region?: string | null }) => (
       <option key={d.id} value={d.id}>
         {d.name}
@@ -104,12 +106,12 @@ export function SupplierTransferForm({ mode, transferId, status, adminNote, init
     return (
       <>
         <option value="">{placeholder}</option>
-        {destinations.filter((d) => !d.isGroup && !groupedChildIds.has(d.id)).map(option)}
-        {groups.map((group) => {
-          const children = childrenOf(group.id);
+        {destinations.filter((d) => !mainIds.has(d.id) && !d.parentId).map(option)}
+        {mains.map((main) => {
+          const children = childrenOf(main.id);
           if (children.length === 0) return null;
           return (
-            <optgroup key={group.id} label={group.name}>
+            <optgroup key={main.id} label={main.name}>
               {children.map(option)}
             </optgroup>
           );

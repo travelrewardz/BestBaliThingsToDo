@@ -33,8 +33,7 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
         highlights: JSON.stringify(body.highlights ?? []),
         heroImage: orNull(body.heroImage),
         image: orNull(body.image),
-        isGroup: body.isGroup,
-        parentId: body.isGroup ? null : await resolveDestinationParent(body.parentId, id),
+        parentId: await resolveDestinationParent(body.parentId, id),
         sortOrder: body.sortOrder,
         active: body.active,
       },
@@ -72,7 +71,7 @@ export async function DELETE(req: Request, ctx: { params: Promise<{ id: string }
     if (children > 0) {
       throw new ApiError(
         409,
-        `This root destination groups ${children} sub-destination(s). Move them under another root before deleting it.`,
+        `This destination has ${children} sub destination(s). Move or delete them before deleting it.`,
         "in_use"
       );
     }

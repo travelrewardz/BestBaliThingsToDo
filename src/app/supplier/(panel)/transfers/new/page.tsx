@@ -37,7 +37,7 @@ export default async function NewSupplierTransferPage() {
   const destinations = await prisma.destination.findMany({
     where: { active: true },
     orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
-    select: { id: true, name: true, region: true, isGroup: true, parentId: true },
+    select: { id: true, name: true, region: true, parentId: true },
   });
 
   return (

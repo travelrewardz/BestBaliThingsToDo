@@ -25,9 +25,8 @@ export const destinationSchema = z.object({
     .default([]),
   heroImage: z.string().trim().max(500).optional(),
   image: z.string().trim().max(500).optional(),
-  // Root group destinations are name-only: no page, no tours, used only to
-  // group sub-destinations in the supplier transfer form.
-  isGroup: z.boolean().default(false),
+  // Optional main destination. A destination with a parent is a sub
+  // destination: hidden from the public pages and used only in transfers.
   parentId: z
     .string()
     .trim()
@@ -40,25 +39,40 @@ export const destinationSchema = z.object({
 
 const orNull = (v: string | undefined) => (v ? v : null);
 
-/** Validates an optional parent: it must be a root (group) destination. */
+/**
+ * Validates an optional main destination for a sub destination. The hierarchy
+ * is two levels deep: the parent must itself be top-level, and a destination
+ * that already has sub destinations cannot become one.
+ */
 export async function resolveDestinationParent(
   parentId: string | undefined,
   selfId?: string
 ): Promise<string | null> {
   if (!parentId) return null;
   if (parentId === selfId) {
-    throw new ApiError(400, "A destination cannot be its own parent.", "validation");
+    throw new ApiError(400, "A destination cannot be its own main destination.", "validation");
   }
   const parent = await prisma.destination.findUnique({
     where: { id: parentId },
-    select: { id: true, isGroup: true, parentId: true },
+    select: { id: true, name: true, parentId: true },
   });
-  if (!parent) throw new ApiError(400, "Parent destination not found.", "validation");
-  if (!parent.isGroup) {
-    throw new ApiError(400, "Only a root destination can be used as a parent.", "validation");
-  }
+  if (!parent) throw new ApiError(400, "Main destination not found.", "validation");
   if (parent.parentId) {
-    throw new ApiError(400, "Root destinations cannot be nested.", "validation");
+    throw new ApiError(
+      400,
+      `"${parent.name}" is itself a sub destination. Choose a main destination instead.`,
+      "validation"
+    );
+  }
+  if (selfId) {
+    const children = await prisma.destination.count({ where: { parentId: selfId } });
+    if (children > 0) {
+      throw new ApiError(
+        400,
+        "This destination already has sub destinations, so it cannot become one.",
+        "validation"
+      );
+    }
   }
   return parent.id;
 }
@@ -94,8 +108,7 @@ export async function POST(req: Request) {
         highlights: JSON.stringify(body.highlights ?? []),
         heroImage: orNull(body.heroImage),
         image: orNull(body.image),
-        isGroup: body.isGroup,
-        parentId: body.isGroup ? null : await resolveDestinationParent(body.parentId),
+        parentId: await resolveDestinationParent(body.parentId),
         sortOrder: body.sortOrder,
         active: body.active,
       },

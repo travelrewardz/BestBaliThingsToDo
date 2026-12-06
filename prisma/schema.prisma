@@ -227,9 +227,10 @@ model Destination {
   highlights    String  @default("[]") // JSON array of {title, description}
   heroImage     String?
   image         String?
-  // Root group: a name-only destination used to group sub-destinations in the
-  // supplier transfer form. Hidden from the public destination pages.
-  isGroup       Boolean   @default(false)
+  // Sub destinations point at their main destination through `parentId`. They
+  // are hidden from the public destination pages and used only as pick-up /
+  // drop-off points in the supplier transfer form. Two levels only: a sub
+  // destination cannot have sub destinations of its own.
   parentId      String?
   parent        Destination?  @relation("DestinationTree", fields: [parentId], references: [id], onDelete: SetNull)
   children      Destination[] @relation("DestinationTree")

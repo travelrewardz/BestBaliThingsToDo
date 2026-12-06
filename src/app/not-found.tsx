@@ -8,7 +8,7 @@ import { SearchBox } from "@/components/SearchBox";
 async function NotFoundContent() {
   const [tours, destinations, activities] = await Promise.all([
     popularProducts(4).catch(() => []),
-    prisma.destination.findMany({ where: { active: true, isGroup: false }, take: 6, orderBy: { sortOrder: "asc" } }).catch(() => []),
+    prisma.destination.findMany({ where: { active: true, parentId: null }, take: 6, orderBy: { sortOrder: "asc" } }).catch(() => []),
     prisma.category
       .findMany({
         where: { active: true, kind: "ACTIVITY" },

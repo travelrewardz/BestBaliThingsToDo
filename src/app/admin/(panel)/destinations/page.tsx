@@ -28,11 +28,10 @@ async function load() {
         highlights: true,
         heroImage: true,
         image: true,
-        isGroup: true,
         parentId: true,
         sortOrder: true,
         active: true,
-        _count: { select: { products: true } },
+        _count: { select: { products: true, children: true } },
       },
     }),
     prisma.category.findMany({
@@ -89,7 +88,6 @@ const toggleBody = (d: DestRow, active: boolean) => ({
   })(),
   heroImage: d.heroImage ?? undefined,
   image: d.image ?? undefined,
-  isGroup: d.isGroup,
   parentId: d.parentId ?? undefined,
   sortOrder: d.sortOrder,
   active,
@@ -109,19 +107,20 @@ const catToggleBody = (c: CatRow, active: boolean) => ({
 export default async function AdminDestinationsPage() {
   const { destinations, categories } = await load();
 
-  // Root groups first, each followed by its sub-destinations, then top-level
-  // destinations. The list mirrors the hierarchy used in the transfer form.
-  const groupIds = new Set(destinations.filter((d) => d.isGroup).map((d) => d.id));
+  // Main destinations first, each followed by its sub destinations, then the
+  // remaining top-level destinations. Mirrors the transfer form grouping.
+  const mainIds = new Set(
+    destinations.map((d) => d.parentId).filter((id): id is string => Boolean(id))
+  );
   const rows: DestListRow[] = [];
-  for (const group of destinations.filter((d) => d.isGroup)) {
-    rows.push({ ...group, depth: 0 });
-    for (const child of destinations.filter((d) => d.parentId === group.id && !d.isGroup)) {
+  for (const main of destinations.filter((d) => mainIds.has(d.id))) {
+    rows.push({ ...main, depth: 0 });
+    for (const child of destinations.filter((d) => d.parentId === main.id)) {
       rows.push({ ...child, depth: 1 });
     }
   }
   for (const d of destinations) {
-    if (d.isGroup) continue;
-    if (d.parentId && groupIds.has(d.parentId)) continue;
+    if (mainIds.has(d.id) || d.parentId) continue;
     rows.push({ ...d, depth: 0 });
   }
 
@@ -134,9 +133,14 @@ export default async function AdminDestinationsPage() {
           <span className="flex flex-wrap items-center gap-2 font-semibold text-slate-900">
             {d.depth > 0 && <span className="text-slate-300">↳</span>}
             {d.name}
-            {d.isGroup && (
+            {d._count.children > 0 && (
               <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-slate-500">
-                Root group
+                Main destination
+              </span>
+            )}
+            {d.depth > 0 && (
+              <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-emerald-700">
+                Sub destination
               </span>
             )}
           </span>
@@ -145,7 +149,7 @@ export default async function AdminDestinationsPage() {
       ),
     },
     { key: "region", header: "Region", render: (d) => <span className="text-slate-600">{d.region || "—"}</span> },
-    { key: "tours", header: "Tours", render: (d) => <span className="font-semibold text-slate-800">{d.isGroup ? "—" : d._count.products}</span> },
+    { key: "tours", header: "Tours", render: (d) => <span className="font-semibold text-slate-800">{d._count.products}</span> },
     { key: "order", header: "Order", render: (d) => <span className="text-slate-600">{d.sortOrder}</span> },
     {
       key: "status",
@@ -161,13 +165,18 @@ export default async function AdminDestinationsPage() {
           <ButtonLink href={`/admin/destinations/${d.id}/edit`} variant="outline" size="sm">
             Edit
           </ButtonLink>
+          {d.depth === 0 && (
+            <ButtonLink href={`/admin/destinations/new?parent=${d.id}`} variant="ghost" size="sm">
+              + Sub destination
+            </ButtonLink>
+          )}
           <ActionButton
             endpoint={`/api/admin/destinations/${d.id}`}
             method="PATCH"
             body={toggleBody(d, !d.active)}
             label={d.active ? "Deactivate" : "Activate"}
           />
-          {!d.isGroup && d._count.products === 0 && (
+          {d._count.products === 0 && d._count.children === 0 && (
             <ActionButton
               endpoint={`/api/admin/destinations/${d.id}`}
               method="DELETE"
@@ -186,7 +195,7 @@ export default async function AdminDestinationsPage() {
       <PageHeader
         eyebrow="Catalog"
         title="Destinations"
-        subtitle={`${destinations.length} destination${destinations.length === 1 ? "" : "s"} · ${categories.length} categories`}
+        subtitle={`${destinations.length} destination${destinations.length === 1 ? "" : "s"} · ${categories.length} categories · Sub destinations stay hidden from the public site and are used in supplier transfers`}
         actions={
           <ButtonLink href="/admin/destinations/new" variant="dark">
             + New destination

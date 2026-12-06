@@ -77,7 +77,7 @@ export default async function HomePage() {
       popularProducts(8, { tripLength: "DAY" }),
       popularProducts(8, { tripLength: "MULTIDAY" }),
       prisma.banner.findMany({ where: { active: true, position: "HOME" }, orderBy: { sortOrder: "asc" } }),
-      prisma.destination.findMany({ where: { active: true, isGroup: false }, orderBy: { sortOrder: "asc" } }),
+      prisma.destination.findMany({ where: { active: true, parentId: null }, orderBy: { sortOrder: "asc" } }),
       prisma.category.findMany({
         where: { active: true, kind: "CATEGORY" },
         orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
