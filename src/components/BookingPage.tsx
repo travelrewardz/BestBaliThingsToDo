@@ -60,6 +60,8 @@ type Props = {
   minParticipants: number;
   maxParticipants: number;
   tourType: string;
+  /** Per-vehicle transfer: vehicle tiers are capacity bands, not group minimums. */
+  perVehicle?: boolean;
   basePrices: { adult: number; child: number; infant: number };
   options: Option[];
   minDate: string;
@@ -160,6 +162,7 @@ export function BookingPage(props: Props) {
     minParticipants,
     maxParticipants,
     tourType,
+    perVehicle = false,
     basePrices,
     options,
     minDate,
@@ -275,7 +278,7 @@ export function BookingPage(props: Props) {
   // Then the departure step only needs to say which package is being booked.
   const hasTimes = options.some((o) => o.startTime);
   const selectedAvailability = selectedOption
-    ? optionAvailability(selectedOption, party, limits)
+    ? optionAvailability(selectedOption, party, limits, { perVehicle })
     : null;
   const quoteReady = Boolean(quote) && !loading && !error;
   const canContinue =
@@ -557,7 +560,7 @@ export function BookingPage(props: Props) {
                   <>
                     <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
                       {options.map((o) => {
-                        const avail = optionAvailability(o, party, limits);
+                        const avail = optionAvailability(o, party, limits, { perVehicle });
                         const selected = optionId === o.id;
                         return (
                           <button

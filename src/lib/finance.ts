@@ -1,7 +1,8 @@
 import type { Coupon, Product, Promotion, Supplier } from "@prisma/client";
 import { applyBps } from "@/lib/money";
 import { weekdayOf, tourDateKey } from "@/lib/availability";
-import { selectTierForPax } from "@/lib/package-options";
+import { selectTierForPax, selectVehicleTier } from "@/lib/package-options";
+import { isPerPersonType } from "@/lib/transfer-schema";
 import { prisma } from "@/lib/prisma";
 
 // ------------------------------------------------------------
@@ -61,8 +62,15 @@ export async function priceForDate(
 
   // A tier matching the party size is the option's per-person price (children
   // and infants keep their explicit overrides when set); otherwise the option's
-  // flat prices fall back to the product base prices.
-  const tier = pax ? selectTierForPax(option?.tiers, pax) : null;
+  // flat prices fall back to the product base prices. Per-vehicle transfers
+  // price by car instead: the cheapest vehicle that holds the whole party.
+  const perVehicle =
+    product.serviceKind === "TRANSFER" && !isPerPersonType(product.transferType);
+  const tier = pax
+    ? perVehicle
+      ? selectVehicleTier(option?.tiers, pax)
+      : selectTierForPax(option?.tiers, pax)
+    : null;
   const base: PriceBreak = tier
     ? {
         adult: tier.priceCents,

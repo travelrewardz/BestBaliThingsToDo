@@ -5,6 +5,7 @@ import { getSessionUser } from "@/lib/auth";
 import { formatDuration, parseStringList } from "@/lib/tours";
 import { mdToHtml } from "@/lib/md";
 import { BookingPage } from "@/components/BookingPage";
+import { isPerPersonType } from "@/lib/transfer-schema";
 
 export const dynamic = "force-dynamic";
 
@@ -94,6 +95,9 @@ export default async function BookTourPage({
       minParticipants={tour.minParticipants}
       maxParticipants={tour.maxParticipants}
       tourType={tour.tourType}
+      perVehicle={
+        tour.serviceKind === "TRANSFER" && !isPerPersonType(tour.transferType)
+      }
       basePrices={{
         adult: tour.priceAdultCents,
         child: tour.priceChildCents,

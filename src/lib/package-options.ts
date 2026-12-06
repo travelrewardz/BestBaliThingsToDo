@@ -76,6 +76,26 @@ export function selectTierForPax<T extends { minPax: number; maxPax: number | nu
   return best;
 }
 
+/**
+ * Vehicle tier that can carry the party. Transfer vehicles are capacity bands
+ * (a "2 pax car" is the cheapest car for one or two travellers), not group
+ * price bands — so the party fits every tier with enough seats and pays the
+ * cheapest one.
+ */
+export function selectVehicleTier<
+  T extends { minPax: number; maxPax: number | null; priceCents: number },
+>(tiers: T[] | null | undefined, pax: number): T | null {
+  if (!tiers?.length) return null;
+  const n = Math.max(1, Math.floor(pax || 1));
+  let best: T | null = null;
+  for (const tier of tiers) {
+    if (!(tier.priceCents > 0)) continue;
+    if (tier.maxPax != null && n > tier.maxPax) continue;
+    if (!best || tier.priceCents < best.priceCents) best = tier;
+  }
+  return best;
+}
+
 export type TravelerCounts = { adults: number; children: number; infants: number };
 
 /**
@@ -164,9 +184,13 @@ export type OptionAvailability = {
 export function optionAvailability(
   option: OptionPricing,
   party: PartySize,
-  limits: { minAdults: number; maxPax: number }
+  limits: { minAdults: number; maxPax: number },
+  opts: { perVehicle?: boolean } = {}
 ): OptionAvailability {
-  const minPax = optionMinPax(option, limits.minAdults);
+  // Per-vehicle transfers price by car, so the vehicle tiers only bound the
+  // party from above — one traveller can still book the smallest car.
+  const perVehicle = opts.perVehicle === true;
+  const minPax = perVehicle ? 1 : optionMinPax(option, limits.minAdults);
   const maxPax = optionMaxPax(option, limits.maxPax);
   const adults = Math.max(1, Math.floor(party.adults || 1));
   const total = Math.max(1, Math.floor(party.total || adults));
@@ -179,7 +203,7 @@ export function optionAvailability(
       maxPax,
     };
   }
-  if (total < minPax) {
+  if (!perVehicle && total < minPax) {
     const short = minPax - total;
     return {
       bookable: false,
