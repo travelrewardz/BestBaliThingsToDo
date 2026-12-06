@@ -11,7 +11,7 @@ import { FavoriteButton } from "@/components/FavoriteButton";
 import { BookingWidget } from "@/components/BookingWidget";
 import { BookingFlowProvider } from "@/components/BookingFlow";
 import { AvailableOptions } from "@/components/AvailableOptions";
-import { TransferRoutes, type TransferRouteDisplay } from "@/components/TransferRoutes";
+import type { TransferRouteDisplay } from "@/lib/transfer-schema";
 import { TransferBookingSidebar } from "@/components/TransferBookingSidebar";
 import { parseTransferRoutes } from "@/lib/transfers";
 import { formatMoney } from "@/lib/money";
@@ -306,8 +306,6 @@ export default async function TourPage({ params }: { params: Promise<{ slug: str
               dangerouslySetInnerHTML={{ __html: mdToHtml(tour.description) }}
             />
           </Section>
-
-          {isTransfer && <TransferRoutes routes={transferRoutesDisplay} />}
 
           {highlights.length > 0 && (
             <Section title="Highlights">

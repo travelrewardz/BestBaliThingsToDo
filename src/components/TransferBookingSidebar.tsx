@@ -3,9 +3,8 @@
 import { useState } from "react";
 import { Button } from "@/components/ui";
 import { formatMoney } from "@/lib/money";
-import { isPerPersonType } from "@/lib/transfer-schema";
+import { isPerPersonType, type TransferRouteDisplay } from "@/lib/transfer-schema";
 import { useBookingFlow } from "@/components/BookingFlow";
-import type { TransferRouteDisplay } from "@/components/TransferRoutes";
 
 export function TransferBookingSidebar({
   slug,
@@ -18,7 +17,7 @@ export function TransferBookingSidebar({
   currency: string;
   routes: TransferRouteDisplay[];
 }) {
-  const { setChecked, date, setDate, minDate, maxDate } = useBookingFlow();
+  const { date, setDate, minDate, maxDate } = useBookingFlow();
   const [routeIdx, setRouteIdx] = useState(0);
   const [vehicleIdx, setVehicleIdx] = useState(0);
   const [departTime, setDepartTime] = useState(routes[0]?.departTimes[0] ?? "");
@@ -41,7 +40,6 @@ export function TransferBookingSidebar({
   const bookHref = `/book/${slug}?date=${encodeURIComponent(date)}&adults=${Math.max(1, passengers)}`;
 
   function book() {
-    setChecked(true);
     const width = 1040;
     const height = 820;
     const left = Math.max(0, Math.round(window.screenX + (window.outerWidth - width) / 2));

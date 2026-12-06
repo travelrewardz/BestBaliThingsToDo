@@ -88,3 +88,21 @@ export const transferSchema = z
 export type TransferInput = z.infer<typeof transferSchema>;
 export type TransferRouteInput = z.infer<typeof transferRouteSchema>;
 export type TransferRouteTierInput = z.infer<typeof transferRouteTierSchema>;
+
+/** A transfer route resolved for display on the trip page (destination names in place of ids). */
+export type TransferRouteDisplay = {
+  fromName: string;
+  toName: string;
+  departTimes: string[];
+  transferType: string;
+  durationMinutes: number;
+  currency: string;
+  priceAdultCents: number;
+  priceChildCents: number;
+  tiers: {
+    vehicleType: string;
+    passengersWithLuggage: number;
+    passengersNoLuggage: number;
+    priceCents: number;
+  }[];
+};
